@@ -127,7 +127,7 @@ const SQL_CODIGOS = (where, orden) => `
   LEFT JOIN partidas g ON g.codigo_id = c.id ${where} ORDER BY ${orden}`;
 
 async function paginar(sql, params, pag, por) {
-  const n = (await db.get(`SELECT COUNT(*) n FROM (${sql})`, ...params)).n;
+  const n = (await db.get(`SELECT COUNT(*) n FROM (${sql}) t`, ...params)).n;
   const filas = await db.all(`${sql} LIMIT ? OFFSET ?`, ...params, por, (pag - 1) * por);
   return { filas, n, paginas: Math.max(1, Math.ceil(n / por)) };
 }
@@ -220,7 +220,7 @@ router.get('/', asinc(async (req, res) => {
   } else if (tab === 'partidas') {
     const w = ['g.fin IS NOT NULL'], par = [];
     if (['ok', 'revisar', 'anulada'].includes(estado)) { w.push('g.estado = ?'); par.push(estado); }
-    if (q) { w.push('(p.cedula LIKE ? OR p.nombre LIKE ? OR c.codigo LIKE ?)'); par.push(`%${q}%`, `%${q}%`, `%${q.toUpperCase()}%`); }
+    if (q) { w.push('(p.cedula ILIKE ? OR p.nombre ILIKE ? OR c.codigo ILIKE ?)'); par.push(`%${q}%`, `%${q}%`, `%${q.toUpperCase()}%`); }
     const r = await paginar(`SELECT g.id, g.fin, g.puntaje, g.atrapados, g.fallos, g.reaccion, g.aciertos_pct, g.estado, g.motivo, p.nombre, p.cedula, c.codigo
       FROM partidas g JOIN participantes p ON p.id = g.participante_id JOIN codigos c ON c.id = g.codigo_id
       WHERE ${w.join(' AND ')} ORDER BY CASE g.estado WHEN 'revisar' THEN 0 ELSE 1 END, g.puntaje DESC`, par, pag, 50);
@@ -235,7 +235,7 @@ router.get('/', asinc(async (req, res) => {
   } else if (tab === 'facturas') {
     const w = [], par = [];
     if (['pendiente', 'aprobada', 'rechazada'].includes(estado)) { w.push('f.estado = ?'); par.push(estado); }
-    if (q) { w.push('(p.cedula LIKE ? OR p.nombre LIKE ? OR c.codigo LIKE ?)'); par.push(`%${q}%`, `%${q}%`, `%${q.toUpperCase()}%`); }
+    if (q) { w.push('(p.cedula ILIKE ? OR p.nombre ILIKE ? OR c.codigo ILIKE ?)'); par.push(`%${q}%`, `%${q}%`, `%${q.toUpperCase()}%`); }
     const r = await paginar(`SELECT f.id, f.estado, f.creado, p.nombre, p.cedula, p.ciudad, c.codigo, c.estado AS cestado, g.puntaje
       FROM facturas f JOIN participantes p ON p.id = f.participante_id LEFT JOIN codigos c ON c.factura_id = f.id LEFT JOIN partidas g ON g.codigo_id = c.id
       ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY f.id DESC`, par, pag, 40);
@@ -247,7 +247,7 @@ router.get('/', asinc(async (req, res) => {
       </tbody></table></div>${navPag(pag, r.paginas)}</div>`;
   } else if (tab === 'participantes') {
     const par = q ? Array(5).fill(`%${q.replace(/^@/, '')}%`) : [];
-    const r = await paginar(SQL_PARTICIPANTES(q ? 'WHERE p.cedula LIKE ? OR p.nombre LIKE ? OR p.correo LIKE ? OR p.telefono LIKE ? OR p.instagram LIKE ?' : ''), par, pag, 50);
+    const r = await paginar(SQL_PARTICIPANTES(q ? 'WHERE p.cedula ILIKE ? OR p.nombre ILIKE ? OR p.correo ILIKE ? OR p.telefono ILIKE ? OR p.instagram ILIKE ?' : ''), par, pag, 50);
     cuerpo = `<div class="card"><h2>Participantes (${num(r.n)}) <a class="btn dark" href="/admin/export/participantes">Exportar CSV</a></h2>
       <form class="tools" method="get"><input type="hidden" name="tab" value="participantes"><input type="search" name="q" value="${h(q)}" placeholder="Buscar nombre, cédula, correo, teléfono o Instagram"><button class="btn">Buscar</button></form>
       <div class="scroll"><table><thead><tr><th>Nombre</th><th>Cédula</th><th>Teléfono</th><th>Correo</th><th>Instagram</th><th>Ciudad</th><th>Facturas</th><th>Partidas</th><th>Mejor</th><th>Registro</th></tr></thead><tbody>
@@ -256,7 +256,7 @@ router.get('/', asinc(async (req, res) => {
   } else {
     const w = [], par = [];
     if (['disponible', 'asignado', 'usado'].includes(estado)) { w.push('c.estado = ?'); par.push(estado); }
-    if (q) { w.push('(c.codigo LIKE ? OR p.cedula LIKE ?)'); par.push(`%${q.toUpperCase()}%`, `%${q}%`); }
+    if (q) { w.push('(c.codigo ILIKE ? OR p.cedula ILIKE ?)'); par.push(`%${q.toUpperCase()}%`, `%${q}%`); }
     const orden = (estado === 'disponible' || !estado) ? 'c.id' : 'COALESCE(c.usado_en, c.asignado_en) DESC';
     const r = await paginar(SQL_CODIGOS(w.length ? 'WHERE ' + w.join(' AND ') : '', orden), par, pag, 100);
     cuerpo = `<div class="card"><h2>Códigos (${num(r.n)}) <a class="btn dark" href="/admin/export/codigos">Exportar CSV</a></h2>

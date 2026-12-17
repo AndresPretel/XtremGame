@@ -124,7 +124,7 @@ router.post('/registro', (req, res, next) => subida(req, res, err => {
       cedula, nombre, telefono, correo, ciudad, instagram, C.ahora())).lastInsertRowid;
     const fid = (await t.run('INSERT INTO facturas (participante_id,imagen,hash,ip,creado) VALUES (?,?,?,?,?)',
       pid, rel, hash, ip(req), C.ahora())).lastInsertRowid;
-    const c = await t.get("SELECT id, codigo FROM codigos WHERE estado = 'disponible' ORDER BY id LIMIT 1");
+    const c = await t.get("SELECT id, codigo FROM codigos WHERE estado = 'disponible' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED");
     if (!c) fallo('Se agotaron los códigos de participación.', 409);
     const u = await t.run("UPDATE codigos SET estado='asignado', factura_id=?, participante_id=?, asignado_en=? WHERE id=? AND estado='disponible'",
       fid, pid, C.ahora(), c.id);

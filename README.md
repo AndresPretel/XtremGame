@@ -69,9 +69,9 @@ uploads/             Fotos de las facturas (privadas: solo se ven desde el panel
 La app corre en Vercel como una función Express (`api/index.js` → `server.js`); las imágenes y la fuente de `public/` las sirve la CDN.
 Como Vercel no guarda archivos entre ejecuciones, los datos van fuera del servidor:
 
-1. **Base de datos:** crea una base en [Turso](https://turso.tech) (`turso db create xtrem`) y obtén `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` (`turso db tokens create xtrem`). Las tablas y los 10.000 códigos se crean solos en la primera visita.
-2. **Fotos:** en el proyecto de Vercel, pestaña *Storage* → crea un **Blob store con acceso privado** y conéctalo (agrega `BLOB_READ_WRITE_TOKEN` automáticamente).
-3. **Variables de entorno** (Settings → Environment Variables): `MODO_PRUEBAS=false`, `ADMIN_PASS` (mín. 12 caracteres), `SESSION_SECRET` (aleatorio largo), `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, y opcionalmente `LECTOR_USER`/`LECTOR_PASS`, `FECHA_INICIO`/`FECHA_FIN`, `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET`.
-4. Importa el repositorio en Vercel (Framework: *Other*, sin build command) y despliega.
+1. **Base de datos (Neon):** crea un proyecto en [neon.tech](https://neon.tech) y copia la cadena de conexión *pooled* (`postgresql://...-pooler...neon.tech/neondb?sslmode=require`). Las tablas y los 10.000 códigos se crean solos en la primera visita.
+2. **Fotos (Vercel Blob):** en el proyecto de Vercel, pestaña *Storage* → crea un **Blob store con acceso privado** y conéctalo (agrega `BLOB_READ_WRITE_TOKEN` automáticamente).
+3. **Variables de entorno** (Settings → Environment Variables): `DATABASE_URL`, `MODO_PRUEBAS=false`, `ADMIN_PASS` (mín. 12 caracteres), `SESSION_SECRET` (aleatorio largo), y opcionalmente `LECTOR_USER`/`LECTOR_PASS`, `FECHA_INICIO`/`FECHA_FIN`, `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET`.
+4. Redespliega (las variables solo se aplican en un despliegue nuevo).
 
-Notas: Vercel limita cada petición a 4,5 MB, por eso la página reduce la foto antes de enviarla y el servidor acepta hasta 4 MB. En local nada cambia: `npm install && npm start` usa SQLite en `data/` y la carpeta `uploads/`.
+Notas: Vercel limita cada petición a 4,5 MB, por eso la página reduce la foto antes de enviarla y el servidor acepta hasta 4 MB. En local: `npm install`, copia `.env.example` a `.env`, pon tu `DATABASE_URL` y `npm start`.
