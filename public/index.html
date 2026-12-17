@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0b">
+<title>Mi morral. · Xtrem · Registra tu factura y juega</title>
+<meta name="claude:search" content="Landing de la campaña Mi morral. de una marca de morrales: fotos de la nueva colección, registro de factura, código de juego y un juego tipo atrapar al topo con ranking. Fondo oscuro con acentos magenta, amarillo y verde neón y titulares en Poppins Bold mayúscula.">
+
+<meta name="description" content="Mi morral. Nueva colección Xtrem. Registra tu factura de compra, recibe tu código y juega Atrapa el morral para subir en el ranking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Poppins-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* Campaña "Mi morral." · Poppins Bold (archivo de la marca) + Poppins regular de Google Fonts */
+  @font-face{font-family:"Poppins";font-weight:700;font-style:normal;font-display:swap;src:url("fonts/Poppins-Bold.woff2") format("woff2")}
+  :root{
+    --mag:#db06f5;   /* magenta campaña */
+    --yel:#f6ff0e;   /* amarillo campaña */
+    --grn:#58ff1e;   /* verde campaña */
+    --red:#EA0029;
+    --red-dark:#B8001F;
+    --black:#0b0b0b;
+    --ink:#1c1c1c;
+    --gray:#6b6b6b;
+    --line:#e6e6e6;
+    --bg:#0b0b0b;
+    --white:#fff;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:"Poppins",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{font-family:"Poppins",system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:-.01em;line-height:1.02}
+  a{color:inherit}
+  .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+
+  /* ---------- Barra superior ---------- */
+  .topbar{background:var(--mag);color:#fff;text-align:center;font-size:.78rem;font-weight:700;letter-spacing:.06em;padding:8px 12px;text-transform:uppercase}
+
+  /* ---------- Hero "Mi morral." ---------- */
+  .hero{position:relative;overflow:hidden;background:var(--black);color:#fff;--acc:var(--yel)}
+  .hero-grid{position:relative;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;min-height:min(88vh,780px)}
+  .hero-copy{position:relative;z-index:2;padding:30px clamp(20px,4vw,48px) 56px;display:flex;flex-direction:column;justify-content:center}
+  .nav{position:absolute;top:26px;left:clamp(20px,4vw,48px);z-index:3}
+  .nav img{height:40px;width:auto;display:block}
+  .hero h1{font-size:clamp(3.2rem,9vw,6.6rem);line-height:.86;letter-spacing:-.025em;color:var(--acc);transition:color .8s ease;margin-top:64px}
+  .hero .coleccion{font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);transition:color .8s ease;font-size:clamp(.95rem,2vw,1.25rem);margin-top:10px}
+  .hero h2{font-size:clamp(1.35rem,3vw,2rem);line-height:1.08;margin-top:26px;color:#fff;max-width:560px}
+  .hero p.lead{max-width:520px;margin-top:14px;font-size:1rem;color:rgba(255,255,255,.84)}
+  .hero p.deadline{margin-top:12px;font-weight:600;font-size:.95rem}
+  .hero p.deadline span{color:var(--acc);transition:color .8s ease}
+  .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:560px;margin-top:24px}
+  .step{border-left:3px solid var(--acc);transition:border-color .8s ease;padding:4px 0 4px 12px}
+  .step .n{font-weight:700;font-size:1.35rem;color:var(--acc);transition:color .8s ease;line-height:1}
+  .step .t{font-size:.8rem;font-weight:500;margin-top:4px;color:rgba(255,255,255,.86);line-height:1.35}
+  .hero .btn{margin-top:28px;align-self:flex-start}
+  .kv{position:relative;aspect-ratio:1100/1042;margin-right:min(0px,calc((1240px - 100vw)/2))}   /* misma proporción que la foto: nunca se recorta */
+  .kv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;transition:opacity 1.2s ease}
+  .kv img.on{opacity:1}
+  /* fotos verticales: completas y centradas, con los bordes difuminados hacia el fondo */
+  .kv img.retrato{left:50%;right:auto;width:auto;max-width:100%;aspect-ratio:756/972;transform:translateX(-50%);object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 82%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 82%,transparent 100%)}
+  .kv::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--black) 0%,rgba(11,11,11,0) 10%),linear-gradient(0deg,var(--black) 0%,rgba(11,11,11,0) 8%),linear-gradient(180deg,var(--black) 0%,rgba(11,11,11,0) 7%);pointer-events:none}
+  .dots{position:absolute;right:22px;bottom:22px;z-index:3;display:flex;gap:8px}
+  .dots button{width:30px;height:5px;border:0;border-radius:3px;background:rgba(255,255,255,.35);cursor:pointer;padding:0;transition:background .3s}
+  .dots button.on{background:var(--acc)}
+  @media (max-width:860px){
+    .hero-grid{grid-template-columns:1fr;min-height:0}
+    .kv{order:-1;margin-right:0}
+    .kv::after{background:linear-gradient(0deg,var(--black) 0%,rgba(11,11,11,0) 12%)}
+    .nav{top:18px}
+    .hero-copy{padding-top:6px;margin-top:0}
+    .hero h1{margin-top:0}
+    .steps{grid-template-columns:1fr}
+    .hero .btn{align-self:stretch}
+  }
+  @media (prefers-reduced-motion:reduce){.kv img,.hero h1,.hero .coleccion{transition:none}}
+
+  /* ---------- Botones ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;
+    background:var(--grn);color:#0b0b0b;font-family:"Poppins";font-weight:700;font-size:1rem;letter-spacing:.02em;text-transform:uppercase;
+    padding:15px 30px;border-radius:10px;text-decoration:none;transition:transform .15s,background .15s,box-shadow .15s;box-shadow:0 8px 24px rgba(88,255,30,.28)}
+  .btn:hover{background:var(--yel);transform:translateY(-2px)}
+  .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+  .btn.block{width:100%}
+  .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink);box-shadow:none}
+  .btn.ghost:hover{background:var(--ink);color:#fff}
+  .hero .btn{margin-top:28px}
+
+  /* ---------- Tarjetas ---------- */
+  main{position:relative;z-index:3;padding:40px 20px 60px}
+  .card{background:var(--white);border-radius:var(--radius);box-shadow:0 18px 50px rgba(0,0,0,.08);padding:34px 32px;margin-bottom:26px;border-top:6px solid var(--mag)}
+  #juego.card{border-top-color:var(--yel)}
+  #ranking.card{border-top-color:var(--grn)}
+  .card h2{font-size:clamp(1.6rem,4.5vw,2.1rem);margin-bottom:10px}
+  .card h2 .red{color:var(--mag)}
+  .card > p{color:#3a3a3a;font-size:.95rem}
+  .note{font-size:.85rem;color:var(--gray);margin-top:8px}
+  .rules{list-style:none;margin:16px 0 4px;display:grid;gap:8px}
+  .rules li{position:relative;padding-left:26px;font-size:.9rem}
+  .rules li::before{content:"";position:absolute;left:0;top:5px;width:14px;height:14px;border-radius:3px;background:var(--mag);clip-path:polygon(0 0,35% 0,50% 30%,65% 0,100% 0,68% 50%,100% 100%,65% 100%,50% 70%,35% 100%,0 100%,32% 50%)}
+
+  form{margin-top:22px;display:grid;gap:16px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  label{display:block;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+  input[type=text],input[type=email],input[type=tel],select{
+    width:100%;border:1.5px solid var(--line);border-radius:10px;padding:13px 14px;font:inherit;font-size:.95rem;background:#fafafa;transition:border .15s,background .15s}
+  input:focus,select:focus{outline:none;border-color:var(--ink);background:#fff}
+  input.invalid{border-color:var(--red);background:#fff5f6}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .ig{position:relative}
+  .ig span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--gray);pointer-events:none}
+  .ig input{padding-left:32px}
+  .ig + .note{margin-top:6px}
+
+  .drop{border:2px dashed #cfcfcf;border-radius:12px;padding:22px;text-align:center;cursor:pointer;background:#fafafa;transition:border .15s,background .15s}
+  .drop:hover,.drop.drag{border-color:var(--mag);background:#fdf2ff}
+  .drop strong{font-family:"Poppins";font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:1.05rem}
+  .drop small{display:block;color:var(--gray);margin-top:4px}
+  .drop img{max-height:180px;max-width:100%;border-radius:8px;margin-top:12px;display:none}
+  .tips{background:#f7f7f7;border-left:4px solid var(--ink);border-radius:8px;padding:12px 14px;font-size:.82rem;color:#444}
+  .tips b{display:block;margin-bottom:4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:.86rem}
+  .check input{margin-top:3px;width:18px;height:18px;accent-color:var(--mag);flex:none}
+  .check a{color:var(--mag);font-weight:600}
+  .err{color:var(--red);font-size:.85rem;font-weight:600;min-height:1em}
+
+  .success{display:none;text-align:center;padding:10px 0}
+  .success .code{display:inline-block;font-family:"Poppins";font-weight:700;font-size:2.3rem;letter-spacing:.14em;background:var(--black);color:#fff;border-radius:12px;padding:12px 26px;margin:14px 0;border-bottom:4px solid var(--grn)}
+  .success .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .success .warn{font-size:.82rem;color:var(--gray);margin-top:16px}
+
+  /* ---------- Juego ---------- */
+  .score{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+  .score div{background:var(--black);color:#fff;border-radius:12px;padding:14px;text-align:center}
+  .score b{display:block;font-family:"Poppins";font-weight:700;font-size:1.9rem;line-height:1}
+  .score span{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.65)}
+  .score div:first-child b{color:var(--grn)}
+  .stage{position:relative;margin-top:22px;border-radius:16px;overflow:hidden;background:var(--black);padding:22px 18px 18px;
+    background-image:repeating-linear-gradient(115deg,transparent 0 40px,rgba(219,6,245,.13) 40px 44px)}
+  .gbar{display:flex;justify-content:space-between;align-items:center;color:#fff;font-family:"Poppins";font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.9rem;margin-bottom:8px}
+  .gbar b{color:var(--yel)}
+  #gTimer{text-transform:none}
+  .tbar{height:6px;background:rgba(255,255,255,.12);border-radius:6px;margin-bottom:16px;overflow:hidden}
+  .tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--mag),var(--yel),var(--grn));transition:width .25s linear}
+  .board{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.5vw,18px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .hole{position:relative;aspect-ratio:1/1}
+  .hole::before{content:"";position:absolute;left:8%;right:8%;bottom:6%;height:26%;border-radius:50%;
+    background:radial-gradient(ellipse at 50% 40%,#000 55%,#2a2a2a 100%);box-shadow:0 0 0 2px rgba(219,6,245,.55)}
+  .well{position:absolute;left:0;right:0;top:0;bottom:19%;overflow:hidden}
+  .pop{position:absolute;left:0;right:0;bottom:-3%;height:80%;display:flex;justify-content:center;align-items:flex-end;
+    transform:translateY(108%);transition:transform .14s ease-out;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pop img,.pop svg{height:100%;width:auto;max-width:94%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 0 2px rgba(255,255,255,.55)) drop-shadow(0 0 10px rgba(255,255,255,.18)) drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+  .pop svg{filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+  .pop svg{height:80%}
+  .hole.up .pop{transform:translateY(0)}
+  .hole.hiding .pop{transition:transform .45s ease-in}
+  .hole.hit .pop{transform:translateY(108%) scale(.85);transition-duration:.18s}
+  .hole.special .pop img{filter:drop-shadow(0 0 5px var(--yel)) drop-shadow(0 0 16px rgba(246,255,14,.8))}
+  .hole.skull .pop svg{filter:drop-shadow(0 0 10px rgba(234,0,41,.85))}
+  .badge{position:absolute;top:-4%;right:6%;background:var(--yel);color:#111;font-family:"Poppins";font-weight:700;font-size:clamp(.7rem,2.4vw,.95rem);
+    padding:2px 7px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+  .float{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-family:"Poppins";font-weight:700;font-size:1.6rem;font-weight:700;color:#fff;z-index:3;pointer-events:none;animation:up .7s ease-out forwards;text-shadow:0 2px 6px rgba(0,0,0,.6);white-space:nowrap}
+  .float small{display:block;font-size:.55em;letter-spacing:.06em;text-align:center}
+  .float.minus{color:#ff6b81;font-size:1.9rem}
+  .float.miss{font-size:1.3rem;top:auto;z-index:6}
+  .stage.fail{animation:fail .25s ease-out}
+  @keyframes fail{0%{box-shadow:inset 0 0 0 4px rgba(234,0,41,.9)}100%{box-shadow:inset 0 0 0 0 rgba(234,0,41,0)}}.float.gold{color:var(--yel)}
+  @keyframes up{to{transform:translate(-50%,-60px);opacity:0}}
+  .overlay{position:absolute;inset:0;z-index:5;display:grid;place-items:center;text-align:center;background:rgba(11,11,11,.78);color:#fff;padding:20px}
+  .overlay .big{font-family:"Poppins";font-weight:700;font-size:clamp(2.4rem,9vw,4rem);line-height:1;text-transform:uppercase}
+  .overlay .big b{color:var(--grn)}
+  .overlay p{margin-top:8px;font-size:.92rem;color:rgba(255,255,255,.8)}
+  .legend{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:14px;color:rgba(255,255,255,.85);font-size:.8rem;font-weight:600}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend img{height:30px;width:auto}
+  .legend svg{height:26px;width:auto}
+  .legend .note{flex-basis:100%;text-align:center;font-weight:500;color:rgba(255,255,255,.65)}
+  .legend svg{width:22px;height:auto}
+  @media (prefers-reduced-motion:reduce){.pop,.tbar i{transition:none}.float{animation:none;opacity:0}}
+  #final{display:none;text-align:center;margin-top:22px}
+  #final h3{font-size:2rem}
+  #final .big{font-family:"Poppins";font-weight:700;font-size:3.6rem;color:var(--mag);line-height:1;margin:8px 0}
+  .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+
+  /* ---------- Ranking ---------- */
+  table{width:100%;border-collapse:collapse;margin-top:18px;font-size:.92rem}
+  th{text-align:left;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gray);padding:8px 10px;border-bottom:2px solid var(--ink)}
+  td{padding:12px 10px;border-bottom:1px solid var(--line)}
+  td.pos{font-family:"Poppins";font-weight:700;font-size:1.2rem;width:48px}
+  tr.top1 td.pos{color:var(--mag)}
+  td.pts{font-family:"Poppins";font-weight:700;font-size:1.15rem;text-align:right}
+  th:last-child{text-align:right}
+  .empty{color:var(--gray);text-align:center;padding:24px 0;font-size:.92rem}
+
+  /* ---------- Instrucciones ---------- */
+  .tag{display:inline-flex;align-items:center;gap:8px;background:rgba(88,255,30,.1);border:1px solid rgba(88,255,30,.55);color:#fff;border-radius:999px;padding:6px 14px;font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+  .tag b{color:var(--grn)}
+  .howto{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;padding:16px;overflow-y:auto;background:rgba(0,0,0,.75);backdrop-filter:blur(3px)}
+  .howto[hidden]{display:none}
+  .howto-card{position:relative;margin:auto;width:100%;max-width:660px;background:var(--black);color:#fff;border-radius:18px;border-top:5px solid var(--grn);
+    padding:28px 26px 24px;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .25s ease-out;
+    background-image:repeating-linear-gradient(115deg,transparent 0 40px,rgba(219,6,245,.09) 40px 44px)}
+  @keyframes pop{from{transform:translateY(16px) scale(.97);opacity:0}}
+  .howto-head{text-align:center}
+  .howto-head h2{font-size:clamp(1.9rem,6vw,2.6rem);margin-top:12px}
+  .howto-head h2 b{color:var(--grn)}
+  .howto-steps{list-style:none;display:grid;gap:10px;margin:20px 0}
+  .howto-steps li{display:flex;gap:12px;align-items:flex-start;font-size:.95rem;color:rgba(255,255,255,.88)}
+  .howto-steps li > b{flex:none;width:28px;height:28px;border-radius:8px;background:var(--mag);display:grid;place-items:center;font-family:"Poppins";font-weight:700;font-size:1rem}
+  .howto-steps strong{color:#fff}
+  .howto-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .hcol{border-radius:14px;padding:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+  .hcol h3{font-size:1rem;letter-spacing:.06em;margin-bottom:10px}
+  .hcol.suma h3{color:var(--grn)}.hcol.resta h3{color:#ff6b81}
+  .hitem{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:8px 0}
+  .hitem + .hitem{border-top:1px solid rgba(255,255,255,.08)}
+  .hpics{grid-row:span 2;display:flex;align-items:flex-end;min-width:64px}
+  .hpics img{height:56px;width:auto;filter:drop-shadow(0 0 2px rgba(255,255,255,.5))}
+  .hpics img + img{margin-left:-16px}
+  .hitem.special .hpics img{filter:drop-shadow(0 0 4px var(--yel)) drop-shadow(0 0 10px rgba(246,255,14,.65))}
+  .hpics svg{height:52px;width:auto}
+  .hpts{font-family:"Poppins";font-weight:700;font-size:1.6rem;line-height:1;color:var(--grn)}
+  .hpts.gold{color:var(--yel)}.hpts.red{color:#ff6b81}
+  .hitem p{font-size:.8rem;color:rgba(255,255,255,.72);line-height:1.3}
+  .howto-tip{text-align:center;font-size:.85rem;color:rgba(255,255,255,.7);margin:16px 0 0}
+  .howto-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  .howto-actions .btn.ghost{color:#fff;border-color:rgba(255,255,255,.5)}
+  .howto-actions .btn.ghost:hover{background:#fff;color:var(--ink)}
+  .howto .err{text-align:center;margin-top:10px;color:#ff6b81}
+  @media (max-width:600px){.howto-grid{grid-template-columns:1fr}.howto-card{padding:22px 18px 0}
+    .howto-actions{position:sticky;bottom:0;margin:14px -18px 0;padding:14px 18px 16px;background:linear-gradient(rgba(11,11,11,0),#0b0b0b 35%);border-radius:0 0 18px 18px}
+    .howto-actions{flex-direction:column;gap:4px}.howto-actions .btn{width:100%;padding:14px 12px}
+    .howto-actions .btn.ghost{order:2;border:0;background:none;box-shadow:none;padding:8px;font-size:.9rem;color:rgba(255,255,255,.7)}}
+
+  /* ---------- Footer ---------- */
+  footer{background:var(--black);color:rgba(255,255,255,.75);padding:40px 0 34px;text-align:center;font-size:.85rem;border-top:5px solid var(--mag)}
+  footer .flogo{height:34px;width:auto;margin:0 auto 14px;display:block}
+  footer .campana{font-weight:700;font-size:1.8rem;letter-spacing:-.02em;text-transform:uppercase;color:#fff;margin-bottom:12px;line-height:1}
+  footer .campana span{color:var(--grn)}
+  footer .links{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+  footer .links a{color:#fff;font-weight:600;text-decoration:none;border-bottom:1px solid var(--grn)}
+  footer .social{display:flex;gap:16px;justify-content:center;margin:14px 0 6px;font-weight:600}
+  footer .social a{text-decoration:none}
+  footer .social a:hover{color:var(--grn)}
+  footer small{display:block;margin-top:10px;color:rgba(255,255,255,.45)}
+
+  @media (max-width:600px){
+    .card{padding:26px 20px}
+    .row{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">Mi morral. · Compra, registra tu factura y juega "Atrapa mi morral."</div>
+
+<header class="hero" id="hero">
+  <div class="hero-grid">
+    <div class="nav"><img src="img/logo/xtrem-blanco.png" alt="Xtrem" width="187" height="40"></div>
+    <div class="hero-copy">
+      <h1>Mi<br>morral.</h1>
+      <div class="coleccion">Nueva colección</div>
+      <h2>Registra tu factura, Juega y Gana con "Atrapa Mi Morral."</h2>
+      <p class="lead">Por cada factura de compras Xtrem y que registres, recibes un código para jugar, poner a prueba tus reflejos y subir en el ranking.</p>
+      <p class="deadline">¡No te quedes por fuera! Participa hasta el <span>30 de enero del 2027 </span>y podrás ganar increíbles premios.</p>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><div class="t">Compra tu morral, bolso o accesorio Xtrem</div></div>
+        <div class="step"><div class="n">02</div><div class="t">Registra tu factura y recibe tu código</div></div>
+        <div class="step"><div class="n">03</div><div class="t">Atrapa morrales y sube en el ranking</div></div>
+      </div>
+      <a href="#registro" class="btn">Registrar mi factura</a>
+    </div>
+    <div class="kv" aria-hidden="true">
+      <img class="on" src="img/kv/mi-morral-1.webp" alt="" data-color="var(--yel)" width="1100" height="1042" fetchpriority="high">
+      <img class="retrato" src="img/kv/mi-morral-2.webp" alt="" data-color="var(--mag)" loading="lazy">
+      <img class="retrato" src="img/kv/mi-morral-3.webp" alt="" data-color="var(--grn)" loading="lazy">
+    </div>
+    <div class="dots" role="tablist" aria-label="Fotos de la colección"><button class="on" aria-label="Foto 1"></button><button aria-label="Foto 2"></button><button aria-label="Foto 3"></button></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= REGISTRO ================= -->
+  <section class="card" id="registro">
+    <div id="regFormBox">
+      <h2>¡Registra tu <span class="red">factura!</span></h2>
+      <p>Por cada factura que registres recibirás un (1) código para jugar.</p>
+      <ul class="rules">
+        <li>Registra una factura a la vez.</li>
+        <li>Usa siempre los mismos datos con los que hiciste tu registro inicial, la primera vez.</li>
+        <li>Solo participan compras de productos Xtrem.</li>
+      </ul>
+
+      <form id="regForm" novalidate>
+        <div>
+          <label for="nombre">Nombre completo</label>
+          <input type="text" id="nombre" name="nombre" placeholder="Ej. María Fernanda López" autocomplete="name" required>
+        </div>
+        <div class="row">
+          <div>
+            <label for="cedula">Cédula</label>
+            <input type="text" id="cedula" name="cedula" inputmode="numeric" placeholder="Solo números" required>
+          </div>
+          <div>
+            <label for="telefono">Teléfono</label>
+            <input type="tel" id="telefono" name="telefono" inputmode="numeric" placeholder="3001234567" autocomplete="tel" required>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="correo">Correo electrónico</label>
+            <input type="email" id="correo" name="correo" placeholder="tucorreo@ejemplo.com" autocomplete="email" required>
+          </div>
+          <div>
+            <label for="ciudad">Ciudad</label>
+            <input type="text" id="ciudad" name="ciudad" placeholder="Ej. Bogotá" autocomplete="address-level2" required>
+          </div>
+        </div>
+        <div>
+          <label for="instagram">Usuario de Instagram</label>
+          <div class="ig"><span aria-hidden="true">@</span><input type="text" id="instagram" name="instagram" placeholder="tuusuario" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" required></div>
+          <p class="note" id="igNota">Escríbelo sin espacios, tal como aparece en tu perfil.</p>
+        </div>
+
+        <div>
+          <label>Foto de la factura</label>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Subir foto de la factura">
+            <strong>📸 Sube la foto de tu factura</strong>
+            <small id="dropTxt">Arrastra aquí o haz clic · JPG, PNG o WEBP</small>
+            <img id="preview" alt="Vista previa de la factura">
+          </div>
+          <input type="file" id="factura" name="factura" accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
+
+        <div class="tips">
+          <b>Tips para que tu factura sea válida</b>
+          Que se vea completa (fecha, número, productos y total), con buena luz, sin reflejos ni dobleces, y que sea una factura o tiquete real de compra.
+        </div>
+
+        <label class="check" style="text-transform:none;letter-spacing:0;font-weight:500">
+          <input type="checkbox" id="datos" required>
+          <span>Autorizo el tratamiento de mis datos personales según la <a href="#" target="_blank">Política de tratamiento de datos</a>.</span>
+        </label>
+        <label class="check" style="text-transform:none;letter-spacing:0;font-weight:500">
+          <input type="checkbox" id="tyc" required>
+          <span>Acepto los <a href="#" target="_blank">Términos y condiciones</a> de la actividad.</span>
+        </label>
+
+        <!-- Campo trampa antispam -->
+        <div class="hp" aria-hidden="true"><label for="nollenar">No llenar</label><input type="text" id="nollenar" name="nollenar" tabindex="-1" autocomplete="off"></div>
+
+        <div class="err" id="regErr"></div>
+        <button type="submit" class="btn block">Obtener mi código</button>
+      </form>
+    </div>
+
+    <div class="success" id="regOk">
+      <h2>¡Listo, ya puedes <span class="red">jugar!</span></h2>
+      <p>Este es tu código de juego. Guárdalo: lo necesitas junto con tu cédula para jugar.</p>
+      <div class="code" id="codeOut">XT-0000</div>
+      <div class="actions">
+        <a href="#juego" class="btn" id="goGame">Ir al juego ↓</a>
+        <button type="button" class="btn ghost" id="another">Registrar otra factura</button>
+      </div>
+      <p class="warn">Las facturas se validan antes de entregar cualquier premio. Guarda tus facturas originales.</p>
+    </div>
+  </section>
+
+  <!-- ================= JUEGO ================= -->
+  <section class="card" id="juego">
+    <h2>Juega <span class="red">Atrapa el morral</span></h2>
+    <p>Ingresa tu cédula y el código que recibiste al registrar tu factura. Cada código se juega una sola vez.</p>
+
+    <form id="gameForm" novalidate>
+      <div class="row">
+        <div>
+          <label for="gCedula">Cédula</label>
+          <input type="text" id="gCedula" inputmode="numeric" placeholder="Solo números" required>
+        </div>
+        <div>
+          <label for="gCodigo">Código de juego</label>
+          <input type="text" id="gCodigo" placeholder="XT-0000" style="text-transform:uppercase" required>
+        </div>
+      </div>
+      <div class="hp" aria-hidden="true"><label for="sitio">Sitio web</label><input type="text" id="sitio" tabindex="-1" autocomplete="off"></div>
+      <div class="err" id="gameErr"></div>
+      <button type="submit" class="btn block">Comenzar el juego</button>
+      <p class="note" style="text-align:center">¿No tienes código? <a href="#registro" style="color:var(--mag);font-weight:700">Registra tu factura aquí</a>.</p>
+    </form>
+
+    <div class="score">
+      <div><b id="sPts">0</b><span>Puntos</span></div>
+      <div><b id="sOk">0</b><span>Atrapados</span></div>
+      <div><b id="sTime">60s</b><span>Tiempo</span></div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="gbar"><span>Atrapa el <b>morral</b></span><span id="gTimer">60s</span></div>
+      <div class="tbar"><i id="gBar"></i></div>
+      <div class="board" id="board"></div>
+      <div class="legend">
+        <span><img src="img/morrales/morral-01.webp" alt="">Suman</span>
+        <span><img src="img/morrales/morral-04.webp" alt=""><img src="img/morrales/morral-05.webp" alt="">Especiales <span id="lgMult">×3</span></span>
+        <span><svg viewBox="0 0 100 110" aria-hidden="true"><use href="#skull"/></svg>Calavera −200</span>
+        <span class="note">Si lo atrapas mientras se esconde, ganas menos puntos. Si tocas donde no hay nada: −50.</span>
+      </div>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="skull" viewBox="0 0 100 110">
+          <path d="M50 6C26 6 10 23 10 46c0 14 6 24 15 30v14c0 4 3 7 7 7h6v-9h6v9h12v-9h6v9h6c4 0 7-3 7-7V76c9-6 15-16 15-30C90 23 74 6 50 6Z" fill="#f4f1ea" stroke="#111" stroke-width="3"/>
+          <ellipse cx="34" cy="50" rx="11" ry="12" fill="#111"/><ellipse cx="66" cy="50" rx="11" ry="12" fill="#111"/>
+          <circle cx="34" cy="51" r="3.5" fill="#EA0029"/><circle cx="66" cy="51" r="3.5" fill="#EA0029"/>
+          <path d="M50 62l-7 11h14z" fill="#111"/>
+        </symbol>
+      </svg>
+      <div class="overlay" id="overlay">
+        <div>
+          <div class="big">Atrapa el <b>morral</b></div>
+          <p>Ingresa tu cédula y tu código para desbloquear el juego.<br>Tienes <span id="ovSeg">60 segundos</span>: toca los morrales Xtrem antes de que se escondan y cuidado con la calavera.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="final">
+      <h3>¡Juego <span style="color:var(--mag)">terminado!</span></h3>
+      <div class="big" id="fPts">0</div>
+      <p id="fTxt"></p>
+      <div class="btns">
+        <a href="#ranking" class="btn">Ver el ranking</a>
+        <a href="#registro" class="btn ghost" id="fAnother">Registrar otra factura</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RANKING ================= -->
+  <section class="card" id="ranking">
+    <h2>Ranking <span class="red">Xtrem</span></h2>
+    <p>Los mejores puntajes de Atrapa el morral. Solo cuenta la mejor jugada de cada cédula.</p>
+    <table>
+      <thead><tr><th>#</th><th>Participante</th><th>Ciudad</th><th>Puntos</th></tr></thead>
+      <tbody id="rankBody"><tr><td colspan="4" class="empty">Cargando ranking…</td></tr></tbody>
+    </table>
+  </section>
+
+</main>
+
+<!-- ================= INSTRUCCIONES (antes de cada partida) ================= -->
+<div class="howto" id="howto" role="dialog" aria-modal="true" aria-labelledby="howtoTitle" hidden>
+  <div class="howto-card">
+    <div class="howto-head">
+      <span class="tag">Atrapa el <b>morral</b></span>
+      <h2 id="howtoTitle">¿Cómo se <b>juega</b>?</h2>
+    </div>
+    <ol class="howto-steps">
+      <li><b>1</b><span>Los morrales Xtrem van a salir de los hoyos. <strong>Tócalos antes de que se escondan.</strong></span></li>
+      <li><b>2</b><span>Tienes <strong id="hSeg">60 segundos</strong>. Cada vez salen más rápido y a veces de a dos.</span></li>
+      <li><b>3</b><span>Si lo tocas cuando ya se está escondiendo, igual cuenta, pero ganas solo <span id="hFactor">el 60 %</span> de los puntos.</span></li>
+    </ol>
+    <div class="howto-grid">
+      <div class="hcol suma">
+        <h3>✔ Suman puntos</h3>
+        <div class="hitem"><div class="hpics" id="hPicsNormal"></div><div class="hpts" id="hNormal">+ pts</div><p>Cada morral Xtrem que atrapes suma puntos</p></div>
+        <div class="hitem special" id="hRowEspecial"><div class="hpics" id="hPicsEspecial"></div><div class="hpts gold" id="hEspecial">×3 pts</div><p>Los especiales brillan en neón y valen el triple</p></div>
+      </div>
+      <div class="hcol resta">
+        <h3>✖ Restan puntos</h3>
+        <div class="hitem"><div class="hpics"><svg viewBox="0 0 100 110" aria-hidden="true"><use href="#skull"/></svg></div><div class="hpts red" id="hCalavera">−200</div><p>La calavera: ¡no la toques!</p></div>
+        <div class="hitem"><div class="hpics"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="22" fill="none" stroke="#ff6b81" stroke-width="3" stroke-dasharray="5 4"/><circle cx="30" cy="30" r="7" fill="#fff"/><path d="M43 17l-26 26M17 17l26 26" stroke="#EA0029" stroke-width="5" stroke-linecap="round"/></svg></div><div class="hpts red" id="hFallo">−50</div><p>Tocar donde no hay ningún morral</p></div>
+      </div>
+    </div>
+    <p class="howto-tip">Tu mejor partida es la que cuenta en el ranking. ¡Mucha suerte!</p>
+    <div class="howto-actions">
+      <button type="button" class="btn ghost" id="hBack">Volver</button>
+      <button type="button" class="btn" id="hPlay">¡Estoy listo, a jugar!</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="campana">Mi morral<span>.</span></div>
+    <img class="flogo" src="img/logo/xtrem-blanco.png" alt="Xtrem" width="159" height="34">
+    <div class="links">
+      <a href="#" target="_blank">Términos y condiciones</a>
+      <a href="#" target="_blank">Política de tratamiento de datos</a>
+    </div>
+    <p>Actividad válida del <strong>13 de enero</strong> al <strong>30 de enero del 2027</strong> en Colombia.</p>
+    <div class="social">
+      <a href="https://www.instagram.com/xtremcolombia" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.tiktok.com/@xtrem.bags" target="_blank" rel="noopener">TikTok</a>
+      <a href="https://www.youtube.com/@XtremBags" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://xtrem.com.co/" target="_blank" rel="noopener">xtrem.com.co</a>
+    </div>
+    <small>Xtrem by Samsonite · Xtrem Colombia</small>
+  </div>
+</footer>
+
+<script>
+/* ==========================================================
+   Conexión con el servidor (API en Node.js: /api/...)
+   ========================================================== */
+const API = 'api';
+async function api(action, opts = {}){
+  let res;
+  try { res = await fetch(`${API}/${action}`, { credentials:'same-origin', ...opts }); }
+  catch(e){ throw new Error('No hay conexión. Revisa tu internet e intenta de nuevo.'); }
+  let data = null;
+  try { data = await res.json(); } catch(e){}
+  if(!data) throw new Error('El servidor no respondió. Intenta de nuevo en unos minutos.');
+  if(!data.ok) throw new Error(data.error || 'Ocurrió un error.');
+  return data;
+}
+const postJSON = (action, body) => api(action, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+
+const $ = s => document.querySelector(s);
+const onlyDigits = el => el.addEventListener('input', () => el.value = el.value.replace(/\D/g,''));
+['#cedula','#telefono','#gCedula'].forEach(s => onlyDigits($(s)));
+/* Instagram: acepta "@usuario", "usuario" o el enlace del perfil y deja solo el usuario */
+const igUsuario = v => String(v || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@+/, '').toLowerCase();
+const igValido = u => /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9._]{1,30}$/.test(u);
+$('#instagram').addEventListener('input', e => { const i = e.target; const v = i.value.replace(/^@+/, '').replace(/\s/g, ''); if(v !== i.value) i.value = v; });
+$('#instagram').addEventListener('blur', e => { e.target.value = igUsuario(e.target.value); });
+
+/* ---------- CAPTCHA (solo si está configurado en config.php) ---------- */
+api('config').then(c => {
+  if(!c.captcha) return;
+  const d = document.createElement('div');
+  d.className = 'cf-turnstile'; d.dataset.sitekey = c.captcha; d.dataset.language = 'es';
+  $('#regErr').before(d);
+  const sc = document.createElement('script');
+  sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; sc.async = true; sc.defer = true;
+  document.head.appendChild(sc);
+}).catch(() => {});
+
+/* ---------- Carga de factura ---------- */
+const drop = $('#drop'), file = $('#factura'), preview = $('#preview');
+drop.addEventListener('click', () => file.click());
+drop.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); file.click(); }});
+['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+drop.addEventListener('drop', e => { if(e.dataTransfer.files[0]){ file.files = e.dataTransfer.files; showPreview(); } });
+file.addEventListener('change', showPreview);
+function showPreview(){
+  const f = file.files[0]; if(!f) return;
+  if(!/^image\/(jpeg|png|webp)$/.test(f.type)){ $('#dropTxt').textContent = 'Formato no válido. Usa JPG, PNG o WEBP.'; file.value=''; return; }
+  $('#dropTxt').textContent = f.name;
+  const r = new FileReader(); r.onload = () => { preview.src = r.result; preview.style.display='block'; }; r.readAsDataURL(f);
+}
+
+/* ---------- Registro ---------- */
+$('#regForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('#regErr'); err.textContent = '';
+  if($('#nollenar').value) return;
+  const f = { nombre:$('#nombre'), cedula:$('#cedula'), telefono:$('#telefono'), correo:$('#correo'), ciudad:$('#ciudad') };
+  let bad = false;
+  Object.values(f).forEach(i => { const ok = i.value.trim().length > 1; i.classList.toggle('invalid', !ok); if(!ok) bad = true; });
+  if(f.cedula.value.length < 5){ f.cedula.classList.add('invalid'); bad = true; }
+  if(f.telefono.value.length < 7){ f.telefono.classList.add('invalid'); bad = true; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo.value)){ f.correo.classList.add('invalid'); bad = true; }
+  const ig = $('#instagram'); ig.value = igUsuario(ig.value);
+  const igOk = igValido(ig.value); ig.classList.toggle('invalid', !igOk);
+  if(!igOk){ err.textContent = 'Escribe un usuario de Instagram válido: solo letras, números, puntos y guiones bajos.'; return; }
+  if(bad){ err.textContent = 'Revisa los campos marcados en rojo.'; return; }
+  if(!file.files[0]){ err.textContent = 'Sube la foto de tu factura.'; return; }
+  if(!$('#datos').checked || !$('#tyc').checked){ err.textContent = 'Debes autorizar el tratamiento de datos y aceptar los términos y condiciones.'; return; }
+  const btn = e.submitter || e.target.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = 'Registrando…';
+  const fd = new FormData();
+  Object.entries(f).forEach(([k,i]) => fd.append(k, i.value.trim()));
+  fd.append('instagram', ig.value); fd.append('factura', file.files[0]); fd.append('datos','1'); fd.append('tyc','1'); fd.append('nollenar', $('#nollenar').value);
+  const cap = document.querySelector('[name="cf-turnstile-response"]'); if(cap) fd.append('cf-turnstile-response', cap.value);
+  let code;
+  try { code = (await api('registro', { method:'POST', body: fd })).codigo; }
+  catch(ex){ err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Obtener mi código'; if(window.turnstile) try{ turnstile.reset() }catch(e){} return; }
+  if(window.turnstile) try{ turnstile.reset() }catch(e){}
+  btn.disabled = false; btn.textContent = 'Obtener mi código';
+  $('#codeOut').textContent = code;
+  $('#gCedula').value = f.cedula.value; $('#gCodigo').value = code;
+  $('#regFormBox').style.display = 'none'; $('#regOk').style.display = 'block';
+});
+$('#another').addEventListener('click', resetRegistro);
+$('#fAnother').addEventListener('click', resetRegistro);
+function resetRegistro(){
+  file.value=''; preview.style.display='none'; $('#dropTxt').textContent='Arrastra aquí o haz clic · JPG, PNG o WEBP';
+  $('#datos').checked=false; $('#tyc').checked=false;
+  $('#regOk').style.display='none'; $('#regFormBox').style.display='block';
+  location.hash = '#registro';
+}
+
+/* ---------- Atrapa el morral ----------
+   El servidor decide qué morral sale, en qué hoyo y cuándo (el "plan"),
+   y calcula el puntaje final con los toques que le reportamos.
+   Lo que muestra esta página es solo una vista previa del puntaje.
+---------------------------------------- */
+let GAME_SECS = 60;   // la duración real la manda el servidor (JUEGO_SEGUNDOS en config.php)
+// Imágenes de los morrales, en el mismo orden que MORRALES_PUNTOS en config.php
+const MORRALES = Array.from({length:5}, (_, i) => `img/morrales/morral-${String(i+1).padStart(2,'0')}.webp`);
+MORRALES.forEach(src => { const i = new Image(); i.src = src; });   // precarga
+let reglas = { fallo:-50, factor:0.6, ocultar:450 };
+let token=null, plan=[], pts=0, atrapados=0, fallos=0, tLeft=0, playing=false, clock=null, timers=[], startAt=0;
+let cola=[], enviando=null, flushTimer=null;
+
+const board = $('#board');
+board.innerHTML = Array.from({length:9}, () =>
+  '<div class="hole"><div class="well"><div class="pop"></div></div><div class="lip"></div></div>').join('');
+const holes = [...board.querySelectorAll('.hole')];
+holes.forEach(h => h.querySelector('.pop').addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation();
+  if(!hit(h)) fallo(e);                 // tocó un morral que ya se fue
+}));
+// Cualquier toque en el tablero que no caiga sobre un morral cuenta como fallo
+board.addEventListener('pointerdown', e => { e.preventDefault(); fallo(e); });
+
+const ahoraJuego = () => Math.round(performance.now() - startAt);
+
+/* Envío de toques al servidor cada 2 s (en orden, sin solaparse) */
+function enviarCola(){
+  if(enviando || !cola.length || !token) return enviando;
+  const lote = cola.splice(0, cola.length);
+  enviando = postJSON('golpes', { token, ev: lote })
+    .catch(() => { cola = lote.concat(cola); })        // si falla, se reintenta en el siguiente envío
+    .finally(() => { enviando = null; });
+  return enviando;
+}
+
+function fallo(e){
+  if(!playing) return;
+  cola.push({ f:1, t: ahoraJuego() });
+  fallos++;
+  pts = Math.max(0, pts + reglas.fallo);
+  updScore();
+  const r = board.getBoundingClientRect();
+  const f = document.createElement('div');
+  f.className = 'float minus miss';
+  f.textContent = '−' + Math.abs(reglas.fallo);
+  f.style.left = (e.clientX - r.left) + 'px';
+  f.style.top = (e.clientY - r.top - 20) + 'px';
+  board.appendChild(f); setTimeout(() => f.remove(), 700);
+  const st = $('#stage'); st.classList.remove('fail'); void st.offsetWidth; st.classList.add('fail');
+  if(navigator.vibrate) try{ navigator.vibrate(40) }catch(err){}
+}
+
+$('#gameForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('#gameErr'); err.textContent='';
+  if($('#sitio').value) return;
+  const ced = $('#gCedula').value.trim(), cod = $('#gCodigo').value.trim().toUpperCase();
+  if(!ced || !cod){ err.textContent = 'Ingresa tu cédula y tu código de juego.'; return; }
+  const btn = e.submitter || e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  // 1) Revisar el código sin gastarlo  2) Instrucciones  3) Recién ahí se abre la partida
+  try { await postJSON('validar', { cedula:ced, codigo:cod, sitio:$('#sitio').value }); }
+  catch(ex){ err.textContent = ex.message; btn.disabled = false; return; }
+  if(!(await instrucciones())){ btn.disabled = false; return; }
+  let data;
+  try { data = await postJSON('iniciar', { cedula:ced, codigo:cod, sitio:$('#sitio').value }); }
+  catch(ex){ err.textContent = ex.message; btn.disabled = false; return; }
+  btn.disabled = false;
+  token = data.token; plan = data.plan || []; GAME_SECS = data.segundos || GAME_SECS; reglas = Object.assign(reglas, data.reglas || {});
+  $('#gameForm').style.display='none'; $('#final').style.display='none';
+  $('#stage').scrollIntoView({behavior:'smooth', block:'center'});
+  countdown(data.espera || 3200);
+});
+
+function updScore(){ $('#sPts').textContent=pts; $('#sOk').textContent=atrapados; $('#sTime').textContent=tLeft+'s';
+  $('#gTimer').textContent=tLeft+'s'; $('#gBar').style.width=(tLeft/GAME_SECS*100)+'%'; }
+
+function countdown(espera){
+  const ov = $('#overlay'); ov.style.display='grid';
+  const paso = espera / 4;
+  const show = t => ov.innerHTML = `<div><div class="big">${t}</div><p>¡Prepárate!</p></div>`;
+  show(3);
+  setTimeout(() => show(2), paso);
+  setTimeout(() => show(1), paso*2);
+  setTimeout(() => ov.innerHTML = '<div><div class="big">¡<b>Ya</b>!</div></div>', paso*3);
+  setTimeout(() => { ov.style.display='none'; startGame(); }, espera);
+}
+
+function startGame(){
+  pts=0; atrapados=0; fallos=0; cola=[]; tLeft=GAME_SECS; playing=true; startAt=performance.now(); updScore();
+  clock = setInterval(() => { tLeft--; updScore(); if(tLeft<=0) endGame(); }, 1000);
+  flushTimer = setInterval(enviarCola, 2000);
+  timers = plan.filter(s => s.t < GAME_SECS*1000).map(s => setTimeout(() => mostrar(s), s.t));
+}
+
+function mostrar(s){
+  if(!playing) return;
+  const h = holes[s.h], pop = h.querySelector('.pop');
+  const skull = s.m < 0, special = !skull && !!s.e;
+  clearTimeout(h._t);
+  h.className = 'hole up' + (skull ? ' skull' : special ? ' special' : '');
+  h.dataset.sid = s.id; h.dataset.pts = s.p; h.dataset.type = skull ? 'skull' : special ? 'special' : 'normal';
+  pop.innerHTML = skull ? '<svg viewBox="0 0 100 110"><use href="#skull"/></svg>'
+    : `<img src="${MORRALES[s.m]}" alt="" draggable="false">` + (special ? `<span class="badge">+${s.p}</span>` : '');
+  h._t = setTimeout(() => {               // empieza a esconderse: aún se puede atrapar, con menos puntos
+    h.classList.remove('up'); h.classList.add('hiding');
+    h._t = setTimeout(() => h.classList.remove('hiding'), reglas.ocultar);
+  }, s.d);
+}
+
+function hit(h){
+  if(!playing) return true;
+  if(h.classList.contains('hit') || !h.matches('.up,.hiding')) return false;
+  cola.push({ s: +h.dataset.sid, t: ahoraJuego() });
+  const type = h.dataset.type, hiding = h.classList.contains('hiding');
+  let v = +h.dataset.pts;
+  if(type !== 'skull'){ if(hiding) v = Math.round(v * reglas.factor / 5) * 5; atrapados++; }
+  pts = Math.max(0, pts + v);
+  updScore();
+  const f = document.createElement('div');
+  f.className = 'float' + (v < 0 ? ' minus' : type === 'special' ? ' gold' : '');
+  f.textContent = (v > 0 ? '+' : '−') + Math.abs(v);
+  if(hiding && v > 0){ const sm = document.createElement('small'); sm.textContent = '¡Por poco!'; f.appendChild(sm); }
+  h.appendChild(f); setTimeout(() => f.remove(), 700);
+  if(navigator.vibrate) try{ navigator.vibrate(v<0 ? [60,40,60] : 25) }catch(e){}
+  clearTimeout(h._t);
+  h.classList.remove('up','hiding'); h.classList.add('hit');
+  h._t = setTimeout(() => h.classList.remove('hit'), 200);
+  return true;
+}
+
+async function endGame(){
+  playing=false; clearInterval(clock); clearInterval(flushTimer); timers.forEach(clearTimeout);
+  holes.forEach(h => { clearTimeout(h._t); h.classList.remove('up','hit','hiding'); });
+  const ov = $('#overlay'); ov.style.display='grid';
+  ov.innerHTML = '<div><div class="big">¡Tiempo!</div></div>';
+  $('#final').style.display='block';
+  $('#fPts').textContent = '…';
+  $('#fTxt').textContent = 'Calculando tu puntaje…';
+  try {
+    if(enviando) await enviando;
+    const ev = cola.splice(0, cola.length);
+    const r = await postJSON('finalizar', { token, ev });
+    pts = r.puntaje; atrapados = r.atrapados; fallos = r.fallos; updScore();
+    $('#fPts').textContent = r.puntaje + ' pts';
+    $('#fTxt').textContent = `Atrapaste ${r.atrapados} morral${r.atrapados===1?'':'es'} en ${GAME_SECS} segundos` + (r.fallos ? ` y fallaste ${r.fallos} ${r.fallos===1?'vez':'veces'}.` : '.');
+  } catch(ex){
+    $('#fPts').textContent = '—';
+    $('#fTxt').textContent = 'No pudimos registrar tu partida: ' + ex.message;
+  }
+  token = null;
+  cargarRanking();
+  $('#gameForm').reset(); $('#gameForm').style.display='grid';
+  tLeft = 0;
+}
+tLeft = GAME_SECS; updScore(); tLeft = 0; $('#sTime').textContent = GAME_SECS+'s';
+
+/* ---------- Instrucciones antes de jugar ---------- */
+const JUEGO = { segundos:60, multiplicador:3, especiales:[3,4], calavera:-200, fallo:-50, factor:0.6 };
+const srcMorral = i => { const m = MORRALES[i]; return typeof m === 'string' ? m : m.src; };
+function pintarInstrucciones(){
+  const firma = n => (n > 0 ? '+' : '−') + Math.abs(n);
+  $('#hSeg').textContent = JUEGO.segundos + ' segundos';
+  $('#ovSeg').textContent = JUEGO.segundos + ' segundos';
+  $('#hEspecial').textContent = '×' + JUEGO.multiplicador + ' pts'; $('#lgMult').textContent = '×' + JUEGO.multiplicador;
+  if(!playing){ $('#sTime').textContent = $('#gTimer').textContent = JUEGO.segundos + 's'; }
+  $('#hFactor').textContent = 'el ' + Math.round(JUEGO.factor * 100) + ' %';
+  $('#hCalavera').textContent = firma(JUEGO.calavera);
+  $('#hFallo').textContent = firma(JUEGO.fallo);
+  const normales = MORRALES.map((_, i) => i).filter(i => !JUEGO.especiales.includes(i));
+  $('#hPicsNormal').innerHTML = normales.slice(0, 3).map(i => `<img src="${srcMorral(i)}" alt="">`).join('');
+  $('#hRowEspecial').hidden = !JUEGO.especiales.length;
+  $('#hPicsEspecial').innerHTML = JUEGO.especiales.slice(0, 2).map(i => `<img src="${srcMorral(i)}" alt="">`).join('');
+}
+pintarInstrucciones();
+if(typeof api === 'function') api('config').then(c => { if(c.juego){ Object.assign(JUEGO, c.juego); pintarInstrucciones(); } }).catch(() => {});
+
+// Muestra las instrucciones; responde true si la persona le da "Jugar" y false si vuelve
+function instrucciones(){
+  const m = $('#howto'), play = $('#hPlay'), back = $('#hBack');
+  m.hidden = false; document.body.style.overflow = 'hidden';
+  m.scrollTop = 0;
+  setTimeout(() => play.focus({ preventScroll: true }), 50);
+  return new Promise(resolve => {
+    const cerrar = ok => {
+      m.hidden = true; document.body.style.overflow = '';
+      play.onclick = back.onclick = m.onclick = null; document.removeEventListener('keydown', tecla);
+      resolve(ok);
+    };
+    const tecla = e => { if(e.key === 'Escape') cerrar(false); };
+    play.onclick = () => cerrar(true);
+    back.onclick = () => cerrar(false);
+    m.onclick = e => { if(e.target === m) cerrar(false); };
+    document.addEventListener('keydown', tecla);
+  });
+}
+
+/* ---------- Ranking ---------- */
+async function cargarRanking(){
+  const tb = $('#rankBody');
+  let rows;
+  try { rows = (await api('ranking')).ranking; }
+  catch(ex){ tb.innerHTML = '<tr><td colspan="4" class="empty">No pudimos cargar el ranking.</td></tr>'; return; }
+  if(!rows.length){ tb.innerHTML = '<tr><td colspan="4" class="empty">Aún no hay jugadas. ¡Sé el primero en el ranking!</td></tr>'; return; }
+  tb.innerHTML = '';
+  rows.forEach((r,i) => {
+    const tr = document.createElement('tr'); if(i===0) tr.className='top1';
+    tr.innerHTML = '<td class="pos"></td><td></td><td></td><td class="pts"></td>';
+    tr.children[0].textContent = i+1;
+    tr.children[1].textContent = `${r.nombre} · ${r.cedula}`;
+    tr.children[2].textContent = r.ciudad || '—';
+    tr.children[3].textContent = r.puntaje;
+    tb.appendChild(tr);
+  });
+}
+cargarRanking();
+
+/* ---------- Fotos de la campaña (cambian solas; el color del titular sigue a la foto) ---------- */
+{
+  const fotos = [...document.querySelectorAll('.kv img')], dots = [...document.querySelectorAll('.dots button')];
+  const hero = document.getElementById('hero');
+  let actual = 0, tmr = null;
+  const ir = n => {
+    actual = (n + fotos.length) % fotos.length;
+    fotos.forEach((f, i) => f.classList.toggle('on', i === actual));
+    dots.forEach((d, i) => d.classList.toggle('on', i === actual));
+    hero.style.setProperty('--acc', fotos[actual].dataset.color);
+  };
+  const auto = () => { clearInterval(tmr); if(!matchMedia('(prefers-reduced-motion: reduce)').matches) tmr = setInterval(() => ir(actual + 1), 5000); };
+  dots.forEach((d, i) => d.addEventListener('click', () => { ir(i); auto(); }));
+  ir(0); auto();
+}
+</script>
+</body>
+</html>
