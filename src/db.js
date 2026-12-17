@@ -52,7 +52,9 @@ async function instalar() {
   // Un solo arranque a la vez (varias instancias de Vercel pueden iniciar juntas)
   const cn = await pool.connect();
   try {
-    await cn.query('SELECT pg_advisory_lock(727001)');
+    // Candado de transacción (funciona con el pooler de Neon; los candados de sesión no)
+    await cn.query('BEGIN');
+    await cn.query('SELECT pg_advisory_xact_lock(727001)');
     await cn.query(`
     CREATE TABLE IF NOT EXISTS participantes (
       id SERIAL PRIMARY KEY,
@@ -88,9 +90,11 @@ async function instalar() {
       await cn.query('INSERT INTO codigos (codigo) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING', [codigos]);
       console.log(`[db] ${codigos.length} códigos cargados.`);
     }
-  } finally {
-    try { await cn.query('SELECT pg_advisory_unlock(727001)'); } finally { cn.release(); }
-  }
+    await cn.query('COMMIT');
+  } catch (e) {
+    try { await cn.query('ROLLBACK'); } catch { /* conexión caída */ }
+    throw e;
+  } finally { cn.release(); }
 }
 
 let lista = null;
