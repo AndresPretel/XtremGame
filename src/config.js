@@ -15,7 +15,7 @@ const config = {
   // ---------------- Servidor ----------------
   PUERTO: Number(process.env.PORT) || 3000,
   // Pon TRUST_PROXY=1 si el servidor está detrás de un proxy (Nginx, Render, Railway, Cloudflare…)
-  TRUST_PROXY: si(process.env.TRUST_PROXY),
+  TRUST_PROXY: si(process.env.TRUST_PROXY) || !!process.env.VERCEL,   // Vercel siempre va detrás de proxy
   MODO_PRUEBAS,   // muestra en el panel el botón para reiniciar datos y desactiva los límites por IP
 
   // ---------------- Panel de administración ----------------
@@ -62,8 +62,9 @@ const config = {
   TURNSTILE_SECRET: process.env.TURNSTILE_SECRET || '',
 
   // ---------------- Archivos ----------------
-  MAX_MB_FACTURA: 8,
+  MAX_MB_FACTURA: 4,               // Vercel limita el cuerpo de una petición a 4,5 MB; la página reduce la foto antes de enviarla
   DIR_PUBLICO: path.join(RAIZ, 'public'),
+  DIR_VISTAS: path.join(RAIZ, 'views'),
   DIR_UPLOADS: path.join(RAIZ, 'uploads'),
   ARCHIVO_DB: path.join(RAIZ, 'data', 'xtrem.sqlite'),
   CSV_CODIGOS: path.join(RAIZ, 'data', 'codigos.csv'),

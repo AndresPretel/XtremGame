@@ -549,6 +549,24 @@ function showPreview(){
   const r = new FileReader(); r.onload = () => { preview.src = r.result; preview.style.display='block'; }; r.readAsDataURL(f);
 }
 
+/* Reduce la foto si pesa mucho (el servidor acepta hasta 4 MB por foto) */
+async function reducirFoto(f){
+  const MAX = 3.6 * 1024 * 1024;
+  if(f.size <= MAX) return f;
+  const bmp = await createImageBitmap(f);
+  let lado = 2200, q = .86, blob;
+  for(let i = 0; i < 6; i++){
+    const k = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+    if(blob && blob.size <= MAX) break;
+    lado = Math.round(lado * .8); q = Math.max(.6, q - .06);
+  }
+  if(!blob || blob.size > MAX) throw new Error('La foto es muy pesada. Prueba con una más liviana.');
+  return new File([blob], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+}
+
 /* ---------- Registro ---------- */
 $('#regForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -568,9 +586,12 @@ $('#regForm').addEventListener('submit', async e => {
   if(!$('#datos').checked || !$('#tyc').checked){ err.textContent = 'Debes autorizar el tratamiento de datos y aceptar los términos y condiciones.'; return; }
   const btn = e.submitter || e.target.querySelector('button[type=submit]');
   btn.disabled = true; btn.textContent = 'Registrando…';
+  let foto;
+  try { foto = await reducirFoto(file.files[0]); }
+  catch(ex){ err.textContent = ex.message || 'No se pudo preparar la foto.'; btn.disabled = false; btn.textContent = 'Obtener mi código'; return; }
   const fd = new FormData();
   Object.entries(f).forEach(([k,i]) => fd.append(k, i.value.trim()));
-  fd.append('instagram', ig.value); fd.append('factura', file.files[0]); fd.append('datos','1'); fd.append('tyc','1'); fd.append('nollenar', $('#nollenar').value);
+  fd.append('instagram', ig.value); fd.append('factura', foto); fd.append('datos','1'); fd.append('tyc','1'); fd.append('nollenar', $('#nollenar').value);
   const cap = document.querySelector('[name="cf-turnstile-response"]'); if(cap) fd.append('cf-turnstile-response', cap.value);
   let code;
   try { code = (await api('registro', { method:'POST', body: fd })).codigo; }

@@ -57,10 +57,21 @@ uploads/             Fotos de las facturas (privadas: solo se ven desde el panel
 
 ## Seguridad
 - **El servidor decide la partida y calcula el puntaje**; el navegador solo reporta los toques con su tiempo. Puntajes inventados, toques imposibles o enviados tarde se descartan o se marcan "Revisar".
-- **Archivos:** las fotos se validan por su contenido real (JPG, PNG, WEBP), máximo 8 MB; se guardan fuera de la carpeta pública y solo se ven desde el panel con sesión.
+- **Archivos:** las fotos se validan por su contenido real (JPG, PNG, WEBP), máximo 4 MB; se guardan fuera de la carpeta pública (carpeta `uploads/` en local, Vercel Blob privado en la nube) y solo se ven desde el panel con sesión.
 - **Base de datos:** todas las consultas son parametrizadas (sin inyección SQL); registro y asignación de código en una sola transacción.
 - **Panel:** cookie de sesión firmada (HMAC, `httpOnly`, `SameSite=Strict`, 8 h), token CSRF en cada botón, bloqueo de 15 min tras 10 intentos fallidos, `noindex`.
 - **Cabeceras (Helmet):** política de contenido (CSP) que solo permite los scripts propios de la página (por su huella), `frame-ancestors 'none'`, sin `X-Powered-By`.
 - **Límites por IP:** 15 registros y 30 partidas por hora (desactivados en modo pruebas). CAPTCHA Turnstile opcional.
 - **Exportación CSV** protegida contra fórmulas maliciosas al abrirla en Excel.
 - Ningún juego web es 100 % imposible de automatizar: valida siempre las facturas y las partidas del top antes de entregar premios.
+
+## Despliegue en Vercel
+La app corre en Vercel como una función Express (`api/index.js` → `server.js`); las imágenes y la fuente de `public/` las sirve la CDN.
+Como Vercel no guarda archivos entre ejecuciones, los datos van fuera del servidor:
+
+1. **Base de datos:** crea una base en [Turso](https://turso.tech) (`turso db create xtrem`) y obtén `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` (`turso db tokens create xtrem`). Las tablas y los 10.000 códigos se crean solos en la primera visita.
+2. **Fotos:** en el proyecto de Vercel, pestaña *Storage* → crea un **Blob store con acceso privado** y conéctalo (agrega `BLOB_READ_WRITE_TOKEN` automáticamente).
+3. **Variables de entorno** (Settings → Environment Variables): `MODO_PRUEBAS=false`, `ADMIN_PASS` (mín. 12 caracteres), `SESSION_SECRET` (aleatorio largo), `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, y opcionalmente `LECTOR_USER`/`LECTOR_PASS`, `FECHA_INICIO`/`FECHA_FIN`, `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET`.
+4. Importa el repositorio en Vercel (Framework: *Other*, sin build command) y despliega.
+
+Notas: Vercel limita cada petición a 4,5 MB, por eso la página reduce la foto antes de enviarla y el servidor acepta hasta 4 MB. En local nada cambia: `npm install && npm start` usa SQLite en `data/` y la carpeta `uploads/`.

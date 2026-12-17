@@ -5,10 +5,9 @@
 const express = require('express');
 const multer = require('multer');
 const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
 const C = require('./config');
 const db = require('./db');
+const almacen = require('./storage');
 const J = require('./juego');
 
 const router = express.Router();
@@ -33,15 +32,12 @@ function vigente() {
 }
 
 /* Límite de intentos por IP por hora (desactivado en modo pruebas) */
-const qBorrarIntentos = db.prepare('DELETE FROM intentos WHERE ts < ?');
-const qContarIntentos = db.prepare('SELECT COUNT(*) n FROM intentos WHERE ip = ? AND accion = ?');
-const qNuevoIntento = db.prepare('INSERT INTO intentos (ip, accion, ts) VALUES (?,?,?)');
-function limite(req, accion, max) {
+async function limite(req, accion, max) {
   if (C.MODO_PRUEBAS) return;
   const ahora = Math.floor(Date.now() / 1000);
-  qBorrarIntentos.run(ahora - 3600);
-  if (qContarIntentos.get(ip(req), accion).n >= max) fallo('Demasiados intentos desde esta conexión. Intenta de nuevo más tarde.', 429);
-  qNuevoIntento.run(ip(req), accion, ahora);
+  await db.run('DELETE FROM intentos WHERE ts < ?', ahora - 3600);
+  if ((await db.get('SELECT COUNT(*) n FROM intentos WHERE ip = ? AND accion = ?', ip(req), accion)).n >= max) fallo('Demasiados intentos desde esta conexión. Intenta de nuevo más tarde.', 429);
+  await db.run('INSERT INTO intentos (ip, accion, ts) VALUES (?,?,?)', ip(req), accion, ahora);
 }
 
 /* CAPTCHA Cloudflare Turnstile (solo si hay llaves en .env) */
@@ -72,11 +68,11 @@ const subida = multer({
   limits: { fileSize: C.MAX_MB_FACTURA * 1024 * 1024, files: 1, fields: 20, fieldSize: 4096 },
 }).single('factura');
 
-function revisarCodigo(b) {
+async function revisarCodigo(b) {
   const cedula = soloDigitos(b.cedula);
   const codigo = String(b.codigo ?? '').trim().toUpperCase().slice(0, 20);
-  const c = db.prepare(`SELECT c.id, c.estado, p.id AS pid, p.cedula FROM codigos c
-                        LEFT JOIN participantes p ON p.id = c.participante_id WHERE c.codigo = ?`).get(codigo);
+  const c = await db.get(`SELECT c.id, c.estado, p.id AS pid, p.cedula FROM codigos c
+                        LEFT JOIN participantes p ON p.id = c.participante_id WHERE c.codigo = ?`, codigo);
   if (!c) fallo('El código no existe. Verifica que lo escribiste bien.');
   if (c.estado === 'usado') fallo('Este código ya fue usado. Registra otra factura para obtener uno nuevo.');
   if (c.estado !== 'asignado') fallo('Este código aún no ha sido activado con una factura.');
@@ -100,7 +96,7 @@ router.post('/registro', (req, res, next) => subida(req, res, err => {
   const b = req.body || {};
   if (b.nollenar) return res.json({ ok: true, codigo: 'XT-000000' });   // campo trampa: un bot lo llena
   await verificarCaptcha(b['cf-turnstile-response'], req);
-  limite(req, 'registro', C.LIMITE_REGISTROS_IP);
+  await limite(req, 'registro', C.LIMITE_REGISTROS_IP);
 
   const nombre = limpiar(b.nombre), cedula = soloDigitos(b.cedula), telefono = soloDigitos(b.telefono);
   const correo = limpiar(b.correo, 160), ciudad = limpiar(b.ciudad, 80), instagram = igUsuario(b.instagram);
@@ -115,90 +111,90 @@ router.post('/registro', (req, res, next) => subida(req, res, err => {
   const ext = tipoImagen(req.file.buffer);
   if (!ext) fallo('Formato no válido. Usa JPG, PNG o WEBP.');
   const hash = crypto.createHash('sha256').update(req.file.buffer).digest('hex');
-  if (db.prepare('SELECT 1 FROM facturas WHERE hash = ?').get(hash)) fallo('Esta foto de factura ya fue registrada. Sube una factura diferente.');
+  if (await db.get('SELECT 1 FROM facturas WHERE hash = ?', hash)) fallo('Esta foto de factura ya fue registrada. Sube una factura diferente.');
 
   const sub = C.ahora().slice(0, 7);
   const rel = `${sub}/${hash.slice(0, 24)}.${ext}`;
-  // Todo o nada: participante, factura, código y archivo
-  const codigo = db.transaction(() => {
-    let p = db.prepare('SELECT id FROM participantes WHERE cedula = ?').get(cedula);
-    if (p) db.prepare('UPDATE participantes SET instagram = ? WHERE id = ?').run(instagram, p.id);  // guarda el más reciente
-    const pid = p ? p.id : db.prepare('INSERT INTO participantes (cedula,nombre,telefono,correo,ciudad,instagram,creado) VALUES (?,?,?,?,?,?,?)')
-      .run(cedula, nombre, telefono, correo, ciudad, instagram, C.ahora()).lastInsertRowid;
-    const fid = db.prepare('INSERT INTO facturas (participante_id,imagen,hash,ip,creado) VALUES (?,?,?,?,?)')
-      .run(pid, rel, hash, ip(req), C.ahora()).lastInsertRowid;
-    const c = db.prepare("SELECT id, codigo FROM codigos WHERE estado = 'disponible' ORDER BY id LIMIT 1").get();
+  await almacen.guardar(rel, req.file.buffer);
+  // Todo o nada: participante, factura y código
+  const codigo = await db.tx(async t => {
+    const p = await t.get('SELECT id FROM participantes WHERE cedula = ?', cedula);
+    if (p) await t.run('UPDATE participantes SET instagram = ? WHERE id = ?', instagram, p.id);  // guarda el más reciente
+    const pid = p ? p.id : (await t.run('INSERT INTO participantes (cedula,nombre,telefono,correo,ciudad,instagram,creado) VALUES (?,?,?,?,?,?,?)',
+      cedula, nombre, telefono, correo, ciudad, instagram, C.ahora())).lastInsertRowid;
+    const fid = (await t.run('INSERT INTO facturas (participante_id,imagen,hash,ip,creado) VALUES (?,?,?,?,?)',
+      pid, rel, hash, ip(req), C.ahora())).lastInsertRowid;
+    const c = await t.get("SELECT id, codigo FROM codigos WHERE estado = 'disponible' ORDER BY id LIMIT 1");
     if (!c) fallo('Se agotaron los códigos de participación.', 409);
-    db.prepare("UPDATE codigos SET estado='asignado', factura_id=?, participante_id=?, asignado_en=? WHERE id=? AND estado='disponible'")
-      .run(fid, pid, C.ahora(), c.id);
-    fs.mkdirSync(path.join(C.DIR_UPLOADS, sub), { recursive: true });
-    fs.writeFileSync(path.join(C.DIR_UPLOADS, rel), req.file.buffer, { flag: 'wx' });
+    const u = await t.run("UPDATE codigos SET estado='asignado', factura_id=?, participante_id=?, asignado_en=? WHERE id=? AND estado='disponible'",
+      fid, pid, C.ahora(), c.id);
+    if (u.changes !== 1) fallo('Intenta de nuevo en un momento.', 409);
     return c.codigo;
-  })();
+  });
   res.json({ ok: true, codigo });
 }));
 
 /* ---------- 2a. Revisar cédula + código SIN gastarlo (antes de las instrucciones) ---------- */
-router.post('/validar', (req, res) => {
+router.post('/validar', async(async (req, res) => {
   vigente();
   const b = req.body || {};
   if (b.sitio) fallo('Solicitud no válida.');
-  limite(req, 'validar', C.LIMITE_PARTIDAS_IP * 2);
-  revisarCodigo(b);
+  await limite(req, 'validar', C.LIMITE_PARTIDAS_IP * 2);
+  await revisarCodigo(b);
   res.json({ ok: true });
-});
+}));
 
 /* ---------- 2. Abrir la partida (aquí se gasta el código) ---------- */
-router.post('/iniciar', (req, res) => {
+router.post('/iniciar', async(async (req, res) => {
   vigente();
   const b = req.body || {};
   if (b.sitio) fallo('Solicitud no válida.');
-  limite(req, 'iniciar', C.LIMITE_PARTIDAS_IP);
-  const c = revisarCodigo(b);
+  await limite(req, 'iniciar', C.LIMITE_PARTIDAS_IP);
+  const c = await revisarCodigo(b);
   const plan = J.generarPlan();
   const token = crypto.randomBytes(16).toString('hex');
-  db.transaction(() => {
-    const u = db.prepare("UPDATE codigos SET estado='usado', usado_en=? WHERE id=? AND estado='asignado'").run(C.ahora(), c.id);
+  await db.tx(async t => {
+    const u = await t.run("UPDATE codigos SET estado='usado', usado_en=? WHERE id=? AND estado='asignado'", C.ahora(), c.id);
     if (u.changes !== 1) fallo('Este código ya fue usado.');
-    db.prepare('INSERT INTO partidas (codigo_id, participante_id, token, inicio, inicio_ms, plan, eventos) VALUES (?,?,?,?,?,?,?)')
-      .run(c.id, c.pid, token, C.ahora(), Date.now() + C.ESPERA_MS, JSON.stringify(plan), '[]');
-  })();
+    await t.run('INSERT INTO partidas (codigo_id, participante_id, token, inicio, inicio_ms, plan, eventos) VALUES (?,?,?,?,?,?,?)',
+      c.id, c.pid, token, C.ahora(), Date.now() + C.ESPERA_MS, JSON.stringify(plan), '[]');
+  });
   // Se envía cuándo y dónde sale cada morral; el puntaje lo calcula el servidor
   res.json({ ok: true, token, segundos: C.JUEGO_SEGUNDOS, espera: C.ESPERA_MS, plan: J.planVisible(plan),
     reglas: { fallo: C.FALLO, factor: C.FACTOR_ESCONDIENDO, ocultar: C.VENTANA_OCULTAR_MS } });
-});
+}));
 
 /* ---------- 2b. Toques durante la partida (cada pocos segundos) ---------- */
-router.post('/golpes', (req, res) => {
+router.post('/golpes', async(async (req, res) => {
   const b = req.body || {};
-  const g = db.prepare('SELECT id, inicio_ms, eventos, fin FROM partidas WHERE token = ?').get(String(b.token ?? ''));
+  const g = await db.get('SELECT id, inicio_ms, eventos, fin FROM partidas WHERE token = ?', String(b.token ?? ''));
   if (!g || g.fin || !g.inicio_ms) fallo('Partida no válida.');
   if (Date.now() - g.inicio_ms > C.JUEGO_SEGUNDOS * 1000 + 60000) fallo('Partida vencida.');
   const ev = J.agregarEventos(JSON.parse(g.eventos || '[]'), b.ev, g.inicio_ms);
-  db.prepare('UPDATE partidas SET eventos = ? WHERE id = ?').run(JSON.stringify(ev), g.id);
+  await db.run('UPDATE partidas SET eventos = ? WHERE id = ?', JSON.stringify(ev), g.id);
   res.json({ ok: true });
-});
+}));
 
 /* ---------- 3. Cerrar la partida: el servidor calcula el puntaje ---------- */
-router.post('/finalizar', (req, res) => {
+router.post('/finalizar', async(async (req, res) => {
   const b = req.body || {};
-  const g = db.prepare('SELECT id, inicio_ms, plan, eventos, fin FROM partidas WHERE token = ?').get(String(b.token ?? ''));
+  const g = await db.get('SELECT id, inicio_ms, plan, eventos, fin FROM partidas WHERE token = ?', String(b.token ?? ''));
   if (!g || !g.inicio_ms) fallo('Partida no encontrada.');
   if (g.fin) fallo('Esta partida ya fue registrada.');
   if (Date.now() - g.inicio_ms < C.JUEGO_SEGUNDOS * 1000 - 1500) fallo('La partida aún no ha terminado.');
   const ev = J.agregarEventos(JSON.parse(g.eventos || '[]'), b.ev, g.inicio_ms);
   const r = J.calcular(JSON.parse(g.plan || '[]'), ev);     // lo que diga el navegador sobre su puntaje se ignora
-  const upd = db.prepare(`UPDATE partidas SET eventos=?, fin=?, puntaje=?, atrapados=?, fallos=?, reaccion=?, aciertos_pct=?, estado=?, motivo=?
-                          WHERE id=? AND fin IS NULL`)
-    .run(JSON.stringify(ev), C.ahora(), r.puntaje, r.atrapados, r.fallos, r.reaccion, r.pct,
-         r.motivos.length ? 'revisar' : 'ok', r.motivos.length ? r.motivos.join(' · ') : null, g.id);
+  const upd = await db.run(`UPDATE partidas SET eventos=?, fin=?, puntaje=?, atrapados=?, fallos=?, reaccion=?, aciertos_pct=?, estado=?, motivo=?
+                          WHERE id=? AND fin IS NULL`,
+    JSON.stringify(ev), C.ahora(), r.puntaje, r.atrapados, r.fallos, r.reaccion, r.pct,
+    r.motivos.length ? 'revisar' : 'ok', r.motivos.length ? r.motivos.join(' · ') : null, g.id);
   if (upd.changes !== 1) fallo('Esta partida ya fue registrada.');
   res.json({ ok: true, puntaje: r.puntaje, atrapados: r.atrapados, fallos: r.fallos });
-});
+}));
 
 /* ---------- 4. Ranking público (mejor partida por cédula) ---------- */
-router.get('/ranking', (req, res) => {
-  const filas = db.prepare(`
+router.get('/ranking', async(async (req, res) => {
+  const filas = await db.all(`
     SELECT p.nombre, p.cedula, p.ciudad, MAX(g.puntaje) AS puntaje
     FROM partidas g
     JOIN participantes p ON p.id = g.participante_id
@@ -208,12 +204,12 @@ router.get('/ranking', (req, res) => {
       ${C.RANKING_OCULTAR_SOSPECHOSAS ? "AND g.estado <> 'revisar'" : ''}
     GROUP BY p.id
     ORDER BY puntaje DESC, MIN(g.fin) ASC
-    LIMIT 10`).all();
+    LIMIT 10`);
   res.json({ ok: true, ranking: filas.map(r => {
     const partes = r.nombre.trim().split(/\s+/);
     return { nombre: partes[0] + (partes[1] ? ` ${partes[1][0]}.` : ''), cedula: '••••' + r.cedula.slice(-3), ciudad: r.ciudad, puntaje: r.puntaje };
   }) });
-});
+}));
 
 router.use((req, res) => res.status(404).json({ ok: false, error: 'Acción no válida.' }));
 

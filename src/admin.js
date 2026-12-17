@@ -6,14 +6,15 @@
    ========================================================= */
 const express = require('express');
 const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
 const C = require('./config');
 const db = require('./db');
+const almacen = require('./storage');
 
 const router = express.Router();
 router.use(express.urlencoded({ extended: false, limit: '16kb' }));
 router.use((req, res, next) => { res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); next(); });
+
+const asinc = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 /* ---------- Utilidades ---------- */
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,11 +40,11 @@ function crearSesion(req, res, u, rol) {
 }
 
 /* ---------- Login ---------- */
-const qIntentos = db.prepare("SELECT COUNT(*) n FROM intentos WHERE ip = ? AND accion = 'login' AND ts >= ?");
-router.post('/login', (req, res) => {
+router.post('/login', asinc(async (req, res) => {
   const ip = String(req.ip || '').slice(0, 64), ahora = Math.floor(Date.now() / 1000);
-  if (qIntentos.get(ip, ahora - 900).n >= 10) return res.status(429).send(vistaLogin('Demasiados intentos. Espera 15 minutos.'));
-  setTimeout(() => {   // demora fija para frenar intentos de adivinar la clave
+  if ((await db.get("SELECT COUNT(*) n FROM intentos WHERE ip = ? AND accion = 'login' AND ts >= ?", ip, ahora - 900)).n >= 10) return res.status(429).send(vistaLogin('Demasiados intentos. Espera 15 minutos.'));
+  await new Promise(r => setTimeout(r, 400));   // demora fija para frenar intentos de adivinar la clave
+  {
     const usuario = String(req.body.usuario || ''), clave = String(req.body.clave || '');
     const esAdmin = iguales(usuario, C.ADMIN_USER) & iguales(clave, C.ADMIN_PASS);
     const esLector = !!C.LECTOR_PASS & iguales(usuario, C.LECTOR_USER) & iguales(clave, C.LECTOR_PASS || '-');
@@ -51,10 +52,10 @@ router.post('/login', (req, res) => {
       crearSesion(req, res, esAdmin ? C.ADMIN_USER : C.LECTOR_USER, esAdmin ? 'admin' : 'lector');
       return res.redirect(303, '/admin/');
     }
-    db.prepare("INSERT INTO intentos (ip, accion, ts) VALUES (?, 'login', ?)").run(ip, ahora);
+    await db.run("INSERT INTO intentos (ip, accion, ts) VALUES (?, 'login', ?)", ip, ahora);
     res.status(401).send(vistaLogin('Usuario o contraseña incorrectos.'));
-  }, 400);
-});
+  }
+}));
 router.get('/salir', (req, res) => { res.clearCookie(COOKIE, { path: '/admin' }); res.redirect(303, '/admin/'); });
 
 /* De aquí en adelante, solo con sesión */
@@ -67,7 +68,7 @@ router.use((req, res, next) => {
 });
 
 /* ---------- Acciones (POST con token CSRF) ---------- */
-router.post('/accion', (req, res) => {
+router.post('/accion', asinc(async (req, res) => {
   if (!req.esAdmin) return res.status(403).send('Tu usuario es de solo lectura: no puede modificar datos.');
   if (!iguales(req.body.csrf || '', req.sesion.csrf)) return res.status(403).send('Token inválido');
   const volver = String(req.body.volver || '/admin/');
@@ -75,30 +76,29 @@ router.post('/accion', (req, res) => {
   const id = parseInt(req.body.id, 10);
   if (req.body.accion === 'estado_factura') {
     const e = ['pendiente', 'aprobada', 'rechazada'].includes(req.body.estado) ? req.body.estado : 'pendiente';
-    db.prepare('UPDATE facturas SET estado = ? WHERE id = ?').run(e, id);
+    await db.run('UPDATE facturas SET estado = ? WHERE id = ?', e, id);
   } else if (req.body.accion === 'estado_partida') {
     const e = ['ok', 'revisar', 'anulada'].includes(req.body.estado) ? req.body.estado : 'revisar';
-    db.prepare('UPDATE partidas SET estado = ? WHERE id = ?').run(e, id);
+    await db.run('UPDATE partidas SET estado = ? WHERE id = ?', e, id);
   } else if (req.body.accion === 'reiniciar' && C.MODO_PRUEBAS) {
-    db.transaction(() => {
-      db.exec("DELETE FROM partidas; DELETE FROM facturas; DELETE FROM participantes; DELETE FROM intentos;");
-      db.exec("UPDATE codigos SET estado='disponible', factura_id=NULL, participante_id=NULL, asignado_en=NULL, usado_en=NULL");
-    })();
-    fs.rmSync(C.DIR_UPLOADS, { recursive: true, force: true }); fs.mkdirSync(C.DIR_UPLOADS, { recursive: true });
+    await db.tx(async t => {
+      for (const q of ['DELETE FROM partidas', 'DELETE FROM facturas', 'DELETE FROM participantes', 'DELETE FROM intentos',
+        "UPDATE codigos SET estado='disponible', factura_id=NULL, participante_id=NULL, asignado_en=NULL, usado_en=NULL"]) await t.run(q);
+    });
+    await almacen.borrarTodo();
     return res.redirect(303, '/admin/?reiniciado=1');
   }
   res.redirect(303, destino);
-});
+}));
 
 /* ---------- Foto de una factura (solo con sesión) ---------- */
-router.get('/factura/:id', (req, res) => {
-  const f = db.prepare('SELECT imagen FROM facturas WHERE id = ?').get(parseInt(req.params.id, 10));
-  if (!f) return res.status(404).send('No encontrada');
-  const ruta = path.resolve(C.DIR_UPLOADS, f.imagen);
-  if (!ruta.startsWith(path.resolve(C.DIR_UPLOADS) + path.sep) || !fs.existsSync(ruta)) return res.status(404).send('No encontrada');
-  res.set('Cache-Control', 'private, max-age=3600');
-  res.sendFile(ruta);
-});
+router.get('/factura/:id', asinc(async (req, res) => {
+  const f = await db.get('SELECT imagen FROM facturas WHERE id = ?', parseInt(req.params.id, 10));
+  const img = f && await almacen.leer(f.imagen);
+  if (!img) return res.status(404).send('No encontrada');
+  res.set({ 'Cache-Control': 'private, max-age=3600', 'Content-Type': img.tipo });
+  img.stream.on('error', () => res.destroy()).pipe(res);
+}));
 
 /* ---------- Consultas ---------- */
 const SQL_RANKING = extra => `
@@ -126,14 +126,14 @@ const SQL_CODIGOS = (where, orden) => `
   FROM codigos c LEFT JOIN participantes p ON p.id = c.participante_id
   LEFT JOIN partidas g ON g.codigo_id = c.id ${where} ORDER BY ${orden}`;
 
-function paginar(sql, params, pag, por) {
-  const n = db.prepare(`SELECT COUNT(*) n FROM (${sql})`).get(...params).n;
-  const filas = db.prepare(`${sql} LIMIT ? OFFSET ?`).all(...params, por, (pag - 1) * por);
+async function paginar(sql, params, pag, por) {
+  const n = (await db.get(`SELECT COUNT(*) n FROM (${sql})`, ...params)).n;
+  const filas = await db.all(`${sql} LIMIT ? OFFSET ?`, ...params, por, (pag - 1) * por);
   return { filas, n, paginas: Math.max(1, Math.ceil(n / por)) };
 }
 
 /* ---------- Exportar CSV (se abre en Excel) ---------- */
-router.get('/export/:tipo', (req, res) => {
+router.get('/export/:tipo', asinc(async (req, res) => {
   const csv = filas => '\uFEFF' + filas.map(f => f.map(v => {
     let s = String(v ?? '');
     if (/^[=+\-@]/.test(s)) s = "'" + s;               // evita fórmulas maliciosas en Excel
@@ -143,20 +143,20 @@ router.get('/export/:tipo', (req, res) => {
   let filas;
   if (tipo === 'ranking') {
     filas = [['Puesto', 'Nombre', 'Cédula', 'Teléfono', 'Correo', 'Usuario Instagram', 'Ciudad', 'Mejor puntaje', 'Partidas', 'Facturas aprobadas', 'Pendientes', 'Rechazadas', 'Partidas por revisar']]
-      .concat(db.prepare(SQL_RANKING("AND f.estado <> 'rechazada'")).all().map((r, i) => [i + 1, r.nombre, r.cedula, r.telefono, r.correo, r.instagram || '', r.ciudad, r.puntaje, r.partidas, r.aprobadas, r.pendientes, r.rechazadas, r.revisar]));
+      .concat((await db.all(SQL_RANKING("AND f.estado <> 'rechazada'"))).map((r, i) => [i + 1, r.nombre, r.cedula, r.telefono, r.correo, r.instagram || '', r.ciudad, r.puntaje, r.partidas, r.aprobadas, r.pendientes, r.rechazadas, r.revisar]));
   } else if (tipo === 'participantes') {
     filas = [['Nombre', 'Cédula', 'Teléfono', 'Correo', 'Usuario Instagram', 'Ciudad', 'Facturas', 'Partidas', 'Mejor puntaje', 'Registro']]
-      .concat(db.prepare(SQL_PARTICIPANTES('')).all().map(r => [r.nombre, r.cedula, r.telefono, r.correo, r.instagram || '', r.ciudad, r.facturas, r.partidas, r.mejor, r.creado]));
+      .concat((await db.all(SQL_PARTICIPANTES(''))).map(r => [r.nombre, r.cedula, r.telefono, r.correo, r.instagram || '', r.ciudad, r.facturas, r.partidas, r.mejor, r.creado]));
   } else if (tipo === 'codigos') {
     filas = [['Código', 'Estado', 'Cédula', 'Nombre', 'Asignado', 'Usado', 'Puntaje']]
-      .concat(db.prepare(SQL_CODIGOS('', 'c.id')).all().map(r => [r.codigo, r.estado, r.cedula, r.nombre, r.asignado_en, r.usado_en, r.puntaje]));
+      .concat((await db.all(SQL_CODIGOS('', 'c.id'))).map(r => [r.codigo, r.estado, r.cedula, r.nombre, r.asignado_en, r.usado_en, r.puntaje]));
   } else return res.status(404).send('No encontrado');
   res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="xtrem-${tipo}-${C.ahora().slice(0, 10)}.csv"` });
   res.send(csv(filas));
-});
+}));
 
 /* ---------- Páginas del panel ---------- */
-router.get('/', (req, res) => {
+router.get('/', asinc(async (req, res) => {
   const tab = ['resumen', 'ranking', 'partidas', 'facturas', 'participantes', 'codigos'].includes(req.query.tab) ? req.query.tab : 'resumen';
   const q = String(req.query.q || '').trim().slice(0, 80);
   const estado = String(req.query.estado || '');
@@ -172,12 +172,12 @@ router.get('/', (req, res) => {
 
   // Resumen general
   const cnt = { disponible: 0, asignado: 0, usado: 0 };
-  db.prepare('SELECT estado, COUNT(*) n FROM codigos GROUP BY estado').all().forEach(r => { cnt[r.estado] = r.n; });
+  (await db.all('SELECT estado, COUNT(*) n FROM codigos GROUP BY estado')).forEach(r => { cnt[r.estado] = r.n; });
   const totalCod = cnt.disponible + cnt.asignado + cnt.usado;
   const fac = { pendiente: 0, aprobada: 0, rechazada: 0 };
-  db.prepare('SELECT estado, COUNT(*) n FROM facturas GROUP BY estado').all().forEach(r => { fac[r.estado] = r.n; });
-  const nPart = db.prepare('SELECT COUNT(*) n FROM participantes').get().n;
-  const nRev = db.prepare("SELECT COUNT(*) n FROM partidas WHERE fin IS NOT NULL AND estado = 'revisar'").get().n;
+  (await db.all('SELECT estado, COUNT(*) n FROM facturas GROUP BY estado')).forEach(r => { fac[r.estado] = r.n; });
+  const nPart = (await db.get('SELECT COUNT(*) n FROM participantes')).n;
+  const nRev = (await db.get("SELECT COUNT(*) n FROM partidas WHERE fin IS NOT NULL AND estado = 'revisar'")).n;
 
   const tablaRanking = (filas, off) => !filas.length ? '<div class="empty">Aún no hay partidas jugadas.</div>' :
     `<div class="scroll"><table><thead><tr><th>#</th><th>Participante</th><th>Contacto</th><th>Ciudad</th><th>Puntaje</th><th>Partidas</th><th>Facturas</th></tr></thead><tbody>${filas.map((r, i) => {
@@ -192,7 +192,7 @@ router.get('/', (req, res) => {
   let cuerpo = '';
   if (tab === 'resumen') {
     const pc = n => totalCod ? Math.round((n / totalCod) * 10000) / 100 : 0;
-    const top = db.prepare(SQL_RANKING("AND f.estado <> 'rechazada'") + ' LIMIT 10').all();
+    const top = await db.all(SQL_RANKING("AND f.estado <> 'rechazada'") + ' LIMIT 10');
     cuerpo = `
       ${C.MODO_PRUEBAS ? `<div class="card pruebas"><div><strong>Modo pruebas activo.</strong> <span class="muted">Desactívalo en el archivo <code>.env</code> (MODO_PRUEBAS=false) antes de publicar.</span>${req.query.reiniciado ? '<br><strong class="okmsg">Listo: datos borrados y 10.000 códigos disponibles de nuevo.</strong>' : ''}</div>
         ${!req.esAdmin ? '' : `<form method="post" action="/admin/accion" onsubmit="return confirm('¿Borrar todos los participantes, facturas y partidas y liberar los 10.000 códigos? No se puede deshacer.')"><input type="hidden" name="csrf" value="${h(csrf)}"><input type="hidden" name="accion" value="reiniciar"><button class="btn">Reiniciar datos de prueba</button></form>`}</div>` : ''}
@@ -212,7 +212,7 @@ router.get('/', (req, res) => {
       <div class="card"><h2>Top 10 actual <a class="btn dark" href="?tab=ranking">Ver ranking completo</a></h2>${tablaRanking(top, 0)}</div>`;
   } else if (tab === 'ranking') {
     const solo = !!req.query.aprobadas;
-    const r = paginar(SQL_RANKING(solo ? "AND f.estado = 'aprobada'" : "AND f.estado <> 'rechazada'"), [], pag, 50);
+    const r = await paginar(SQL_RANKING(solo ? "AND f.estado = 'aprobada'" : "AND f.estado <> 'rechazada'"), [], pag, 50);
     cuerpo = `<div class="card"><h2>Ranking <a class="btn dark" href="/admin/export/ranking">Exportar CSV</a></h2>
       <div class="tools"><a class="btn ${solo ? 'dark' : ''}" href="?tab=ranking">Todas (sin rechazadas)</a><a class="btn ${solo ? '' : 'dark'}" href="?tab=ranking&aprobadas=1">Solo facturas aprobadas</a>
       <span class="muted">Mejor partida por cédula · empate: gana quien lo logró primero.</span></div>
@@ -221,7 +221,7 @@ router.get('/', (req, res) => {
     const w = ['g.fin IS NOT NULL'], par = [];
     if (['ok', 'revisar', 'anulada'].includes(estado)) { w.push('g.estado = ?'); par.push(estado); }
     if (q) { w.push('(p.cedula LIKE ? OR p.nombre LIKE ? OR c.codigo LIKE ?)'); par.push(`%${q}%`, `%${q}%`, `%${q.toUpperCase()}%`); }
-    const r = paginar(`SELECT g.id, g.fin, g.puntaje, g.atrapados, g.fallos, g.reaccion, g.aciertos_pct, g.estado, g.motivo, p.nombre, p.cedula, c.codigo
+    const r = await paginar(`SELECT g.id, g.fin, g.puntaje, g.atrapados, g.fallos, g.reaccion, g.aciertos_pct, g.estado, g.motivo, p.nombre, p.cedula, c.codigo
       FROM partidas g JOIN participantes p ON p.id = g.participante_id JOIN codigos c ON c.id = g.codigo_id
       WHERE ${w.join(' AND ')} ORDER BY CASE g.estado WHEN 'revisar' THEN 0 ELSE 1 END, g.puntaje DESC`, par, pag, 50);
     cuerpo = `<div class="card"><h2>Partidas (${num(r.n)})</h2>
@@ -236,7 +236,7 @@ router.get('/', (req, res) => {
     const w = [], par = [];
     if (['pendiente', 'aprobada', 'rechazada'].includes(estado)) { w.push('f.estado = ?'); par.push(estado); }
     if (q) { w.push('(p.cedula LIKE ? OR p.nombre LIKE ? OR c.codigo LIKE ?)'); par.push(`%${q}%`, `%${q}%`, `%${q.toUpperCase()}%`); }
-    const r = paginar(`SELECT f.id, f.estado, f.creado, p.nombre, p.cedula, p.ciudad, c.codigo, c.estado AS cestado, g.puntaje
+    const r = await paginar(`SELECT f.id, f.estado, f.creado, p.nombre, p.cedula, p.ciudad, c.codigo, c.estado AS cestado, g.puntaje
       FROM facturas f JOIN participantes p ON p.id = f.participante_id LEFT JOIN codigos c ON c.factura_id = f.id LEFT JOIN partidas g ON g.codigo_id = c.id
       ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY f.id DESC`, par, pag, 40);
     cuerpo = `<div class="card"><h2>Facturas (${num(r.n)})</h2>
@@ -247,7 +247,7 @@ router.get('/', (req, res) => {
       </tbody></table></div>${navPag(pag, r.paginas)}</div>`;
   } else if (tab === 'participantes') {
     const par = q ? Array(5).fill(`%${q.replace(/^@/, '')}%`) : [];
-    const r = paginar(SQL_PARTICIPANTES(q ? 'WHERE p.cedula LIKE ? OR p.nombre LIKE ? OR p.correo LIKE ? OR p.telefono LIKE ? OR p.instagram LIKE ?' : ''), par, pag, 50);
+    const r = await paginar(SQL_PARTICIPANTES(q ? 'WHERE p.cedula LIKE ? OR p.nombre LIKE ? OR p.correo LIKE ? OR p.telefono LIKE ? OR p.instagram LIKE ?' : ''), par, pag, 50);
     cuerpo = `<div class="card"><h2>Participantes (${num(r.n)}) <a class="btn dark" href="/admin/export/participantes">Exportar CSV</a></h2>
       <form class="tools" method="get"><input type="hidden" name="tab" value="participantes"><input type="search" name="q" value="${h(q)}" placeholder="Buscar nombre, cédula, correo, teléfono o Instagram"><button class="btn">Buscar</button></form>
       <div class="scroll"><table><thead><tr><th>Nombre</th><th>Cédula</th><th>Teléfono</th><th>Correo</th><th>Instagram</th><th>Ciudad</th><th>Facturas</th><th>Partidas</th><th>Mejor</th><th>Registro</th></tr></thead><tbody>
@@ -258,7 +258,7 @@ router.get('/', (req, res) => {
     if (['disponible', 'asignado', 'usado'].includes(estado)) { w.push('c.estado = ?'); par.push(estado); }
     if (q) { w.push('(c.codigo LIKE ? OR p.cedula LIKE ?)'); par.push(`%${q.toUpperCase()}%`, `%${q}%`); }
     const orden = (estado === 'disponible' || !estado) ? 'c.id' : 'COALESCE(c.usado_en, c.asignado_en) DESC';
-    const r = paginar(SQL_CODIGOS(w.length ? 'WHERE ' + w.join(' AND ') : '', orden), par, pag, 100);
+    const r = await paginar(SQL_CODIGOS(w.length ? 'WHERE ' + w.join(' AND ') : '', orden), par, pag, 100);
     cuerpo = `<div class="card"><h2>Códigos (${num(r.n)}) <a class="btn dark" href="/admin/export/codigos">Exportar CSV</a></h2>
       <form class="tools" method="get"><input type="hidden" name="tab" value="codigos"><input type="search" name="q" value="${h(q)}" placeholder="Buscar código o cédula">
       <select name="estado"><option value="">Todos (${num(totalCod)})</option>${['disponible', 'asignado', 'usado'].map(v => `<option value="${v}" ${estado === v ? 'selected' : ''}>${v[0].toUpperCase() + v.slice(1)} (${num(cnt[v])})</option>`).join('')}</select><button class="btn">Filtrar</button></form>
@@ -272,7 +272,7 @@ router.get('/', (req, res) => {
 <title>Admin · Mi morral. · Xtrem</title>${ESTILOS}</head><body>
 <header><div class="bar"><h1>Mi morral<b>.</b> · Admin</h1><nav>${menu.map(([k, t]) => `<a href="?tab=${k}" class="${tab === k ? 'on' : ''}">${t}</a>`).join('')}</nav>${req.esAdmin ? '' : '<span class="lectura" title="Puedes ver y exportar, pero no modificar">Solo lectura</span>'}<a class="salir" href="/admin/salir">Salir</a></div></header>
 <main>${cuerpo}</main></body></html>`);
-});
+}));
 
 /* ---------- Vistas ---------- */
 const ESTILOS = `<style>
